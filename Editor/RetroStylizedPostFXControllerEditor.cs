@@ -20,6 +20,101 @@ namespace RetroStylizedPostFX.Editor
             }
         }
 
+        private static void DrawCustomPaletteSection(SerializedObject so, RetroStylizedPostFXController ctrl)
+        {
+            SerializedProperty texProp = so.FindProperty("customPaletteTexture");
+            SerializedProperty arrayProp = so.FindProperty("customPalette");
+
+            EditorGUILayout.BeginHorizontal();
+            EditorGUI.BeginChangeCheck();
+            EditorGUILayout.PropertyField(
+                texProp,
+                RetroStylizedPostFXLocalization.GC(
+                    "Palette Texture",
+                    "色板贴图上传",
+                    "Drop any PNG/LUT Texture2D to extract up to 32 colors automatically.",
+                    "拖入任意 PNG / LUT 贴图（无需开启 Read/Write），自动提取最多 32 色。"));
+            bool texChanged = EditorGUI.EndChangeCheck();
+
+            using (new EditorGUI.DisabledScope(texProp.objectReferenceValue == null))
+            {
+                if (GUILayout.Button(
+                        RetroStylizedPostFXLocalization.T("Extract", "提取"),
+                        GUILayout.Width(64f)))
+                {
+                    texChanged = true;
+                }
+            }
+            EditorGUILayout.EndHorizontal();
+
+            if (texChanged && texProp.objectReferenceValue is Texture2D pickedTex)
+            {
+                Color[] extracted = RetroPaletteImporter.ExtractColorsFromTexture(pickedTex);
+                if (extracted.Length > 0)
+                    WriteColorArrayProperty(arrayProp, extracted);
+                else
+                    Debug.LogWarning("[RetroStylizedPostFX] " + RetroStylizedPostFXLocalization.T(
+                        "No opaque colors found in texture.",
+                        "未能从贴图中提取到有效不透明颜色。"));
+            }
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button(
+                    RetroStylizedPostFXLocalization.T(
+                        "Import File (.hex/.gpl/.pal/.png)",
+                        "导入色板文件 (.hex/.gpl/.pal/.png)"),
+                    GUILayout.Height(22f)))
+            {
+                Color[] imported = RetroPaletteImporter.ImportFromFileDialog(out string fileName);
+                if (imported.Length > 0)
+                {
+                    WriteColorArrayProperty(arrayProp, imported);
+                    so.ApplyModifiedProperties();
+                    EditorUtility.SetDirty(ctrl);
+                    Debug.Log($"[RetroStylizedPostFX] Imported {imported.Length} colors from {fileName}.");
+                }
+            }
+
+            if (GUILayout.Button(
+                    RetroStylizedPostFXLocalization.T("Copy Preset...", "从预设复制..."),
+                    GUILayout.Width(110f),
+                    GUILayout.Height(22f)))
+            {
+                GenericMenu menu = new GenericMenu();
+                string[] labels = RetroStylizedPostFXLocalization.GetPresetLabels();
+                for (int i = 0; i <= (int)RetroPalettePreset.ClassicHandheld; i++)
+                {
+                    RetroPalettePreset p = (RetroPalettePreset)i;
+                    string menuLabel = labels != null && i < labels.Length ? labels[i] : p.ToString();
+                    menu.AddItem(new GUIContent(menuLabel), false, () =>
+                    {
+                        so.Update();
+                        WriteColorArrayProperty(so.FindProperty("customPalette"), RetroPalettePresets.GetPresetColors(p));
+                        so.ApplyModifiedProperties();
+                        EditorUtility.SetDirty(ctrl);
+                    });
+                }
+                menu.ShowAsContext();
+            }
+            EditorGUILayout.EndHorizontal();
+
+            EditorGUILayout.PropertyField(
+                arrayProp,
+                RetroStylizedPostFXLocalization.GC("Custom Colors", "自定义颜色列表", "Up to 32 user colors.", "自定义色板颜色（最多 32 色）"),
+                true);
+        }
+
+        private static void WriteColorArrayProperty(SerializedProperty arrayProp, Color[] colors)
+        {
+            if (arrayProp == null || colors == null)
+                return;
+
+            int count = Mathf.Min(colors.Length, RetroPalettePresets.MaxColors);
+            arrayProp.arraySize = count;
+            for (int i = 0; i < count; i++)
+                arrayProp.GetArrayElementAtIndex(i).colorValue = colors[i];
+        }
+
         public static void DrawUnifiedControlPanel(
             SerializedObject so,
             RetroStylizedPostFXController ctrl,
@@ -147,10 +242,7 @@ namespace RetroStylizedPostFX.Editor
 
                     if (activePreset == RetroPalettePreset.Custom)
                     {
-                        EditorGUILayout.PropertyField(
-                            so.FindProperty("customPalette"),
-                            RetroStylizedPostFXLocalization.GC("Custom Palette", "自定义调色板", "Up to 32 user colors.", "自定义色板（最多 32 色）"),
-                            true);
+                        DrawCustomPaletteSection(so, ctrl);
                     }
                 }
 

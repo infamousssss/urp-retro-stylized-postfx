@@ -59,6 +59,9 @@ namespace RetroStylizedPostFX
         [Tooltip("Pixel-aligned Bayer 4x4 ordered dithering strength (0 = flat bands)."), Range(0f, 1f)]
         public float ditherStrength = 0.45f;
 
+        [Tooltip("Optional palette swatch texture (PNG/LUT) to extract custom colors from.")]
+        public Texture2D customPaletteTexture;
+
         [Tooltip("Custom palette colors used when Preset is Custom (up to 32 colors).")]
         public Color[] customPalette = new[]
         {

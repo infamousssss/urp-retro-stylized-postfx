@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using UnityEngine;
 
 namespace RetroStylizedPostFX
@@ -93,6 +96,138 @@ namespace RetroStylizedPostFX
                 oklabOut[i] = Vector4.zero;
             }
             return count;
+        }
+
+        /// <summary>
+        /// Extracts up to MaxColors distinct opaque colors from a readable Texture2D.
+        /// </summary>
+        public static Color[] ExtractReadableTextureColors(Texture2D texture)
+        {
+            if (texture == null || !texture.isReadable)
+                return Array.Empty<Color>();
+
+            return ExtractUniqueColors(texture.GetPixels32(), MaxColors);
+        }
+
+        /// <summary>
+        /// Collects unique opaque colors from pixel data and uniformly samples down to maxColors if exceeded.
+        /// </summary>
+        public static Color[] ExtractUniqueColors(Color32[] pixels, int maxColors = MaxColors)
+        {
+            if (pixels == null || pixels.Length == 0 || maxColors <= 0)
+                return Array.Empty<Color>();
+
+            var unique = new List<Color>();
+            var seen = new HashSet<int>();
+            int step = Mathf.Max(1, pixels.Length / 16384);
+
+            for (int i = 0; i < pixels.Length; i += step)
+            {
+                Color32 p = pixels[i];
+                if (p.a < 16)
+                    continue;
+
+                int key = (p.r << 16) | (p.g << 8) | p.b;
+                if (seen.Add(key))
+                {
+                    unique.Add(new Color(p.r / 255f, p.g / 255f, p.b / 255f, 1f));
+                    if (unique.Count >= 2048)
+                        break;
+                }
+            }
+
+            if (unique.Count <= maxColors)
+                return unique.ToArray();
+
+            var sampled = new Color[maxColors];
+            for (int i = 0; i < maxColors; i++)
+            {
+                int idx = Mathf.Min(unique.Count - 1, Mathf.RoundToInt(i * (unique.Count - 1f) / Mathf.Max(1, maxColors - 1)));
+                sampled[i] = unique[idx];
+            }
+            return sampled;
+        }
+
+        /// <summary>
+        /// Parses Lospec / plain hex color lists (#RRGGBB or RRGGBB, one or more per line).
+        /// </summary>
+        public static Color[] ParseHexText(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return Array.Empty<Color>();
+
+            var list = new List<Color>();
+            var seen = new HashSet<int>();
+            var matches = Regex.Matches(text, @"(?:^|[\s,;])#?([0-9A-Fa-f]{6})(?:[0-9A-Fa-f]{2})?(?=$|[\s,;])", RegexOptions.Multiline);
+            foreach (Match m in matches)
+            {
+                string hex = "#" + m.Groups[1].Value;
+                if (ColorUtility.TryParseHtmlString(hex, out Color c))
+                {
+                    AddUniqueColor(list, seen, c);
+                    if (list.Count >= MaxColors)
+                        break;
+                }
+            }
+            return list.ToArray();
+        }
+
+        /// <summary>
+        /// Parses GIMP / Aseprite .gpl palette files.
+        /// </summary>
+        public static Color[] ParseGplText(string text)
+        {
+            return ParseRgbTripletLines(text);
+        }
+
+        /// <summary>
+        /// Parses JASC-PAL .pal palette files.
+        /// </summary>
+        public static Color[] ParseJascPalText(string text)
+        {
+            return ParseRgbTripletLines(text);
+        }
+
+        private static Color[] ParseRgbTripletLines(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return Array.Empty<Color>();
+
+            var list = new List<Color>();
+            var seen = new HashSet<int>();
+            string[] lines = text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            foreach (string raw in lines)
+            {
+                string line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("#"))
+                    continue;
+
+                Match m = Regex.Match(line, @"^(\d{1,3})\s+(\d{1,3})\s+(\d{1,3})(?:\s|$)");
+                if (!m.Success)
+                    continue;
+
+                if (int.TryParse(m.Groups[1].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int r) &&
+                    int.TryParse(m.Groups[2].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int g) &&
+                    int.TryParse(m.Groups[3].Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int b) &&
+                    r >= 0 && r <= 255 && g >= 0 && g <= 255 && b >= 0 && b <= 255)
+                {
+                    AddUniqueColor(list, seen, new Color(r / 255f, g / 255f, b / 255f, 1f));
+                    if (list.Count >= MaxColors)
+                        break;
+                }
+            }
+            return list.ToArray();
+        }
+
+        private static void AddUniqueColor(List<Color> list, HashSet<int> seen, Color c)
+        {
+            Color32 c32 = c;
+            int key = (c32.r << 16) | (c32.g << 8) | c32.b;
+            if (seen.Add(key))
+            {
+                c.a = 1f;
+                list.Add(c);
+            }
         }
 
         private static Color[] ParseHexList(string[] hexList)

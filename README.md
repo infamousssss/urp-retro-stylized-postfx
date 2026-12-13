@@ -1,87 +1,186 @@
-# URP Retro Stylized PostFX (Unity 6 / URP 17+ Render Graph)
+# URP Retro Stylized PostFX
 
-A standalone, zero-dependency **Unity 6 / URP 17+ Render Graph** post-processing package that chains three stylized stages in strict order:
-
-> **1. Pre-Pixelation Outline (Depth + Normals)** → **2. Outline-Preserving Pixelation** → **3. Oklab Retro Palette Quantization + Pixel-Aligned Bayer 4×4 Ordered Dithering**
-
-一套完全解耦、开箱即用的 **Unity 6 / URP 17+ Render Graph** 后处理插件，严格按 **像素化前描边 → 保描边像素化 → Oklab 复古色板近似取色 + 像素对齐 Bayer 4×4 有序抖动** 三步执行，并附带一键配置与统一总控面板。
+[English](#english) | [中文说明](#中文说明)
 
 ---
 
-## Showcase / 效果预览
+<a id="english"></a>
+## English
 
-| Fantasy (奇幻物语 · 30色) | Retro Sci-Fi (复古科幻 · 29色) |
+A standalone, zero-dependency **Unity 6 / URP 17+ Render Graph** post-processing package that executes three stylized stages in strict order:
+
+> **1. Pre-Pixelation Outline (Depth + Normals)** → **2. Outline-Preserving Pixelation** → **3. Oklab Retro Palette Quantization + Pixel-Aligned Bayer 4×4 Dithering**
+
+Includes one-click URP Renderer Feature setup, live runtime parameter overrides on your camera, custom palette upload/import, and a unified dockable Control Panel with an instant `EN / 中文` language toggle.
+
+### Pipeline Progression
+
+Every stage can be toggled independently, and core parameters such as **Outline Thickness** (`0–8`) and **Pixel Grain Size** (`1–16`) can be tuned live in both Scene View and Game View.
+
+| Original (No PostFX) | Stage 1: Outline Only (`Thickness = 2`) | Stage 2: Outline + Pixelation (`Grain Size = 3`) |
+| :---: | :---: | :---: |
+| ![Original](Documentation~/images/stage_0_original.png) | ![Outline Only](Documentation~/images/stage_1_outline.png) | ![Outline + Pixelation](Documentation~/images/stage_2_outline_pixel.png) |
+
+### Stage 3: Retro Palette Presets (After Pixelation)
+
+| Fantasy (30 Colors) | Retro Sci-Fi (29 Colors) |
 | :---: | :---: |
 | ![Fantasy](Documentation~/images/preset_fantasy.png) | ![RetroSciFi](Documentation~/images/preset_retroscifi.png) |
 
-| Cozy Vintage (怀旧暖阳 · 27色) | Classic Handheld (经典掌机 · 8色) |
+| Cozy Vintage (27 Colors) | Classic Handheld (8 Colors) |
 | :---: | :---: |
 | ![CozyVintage](Documentation~/images/preset_cozyvintage.png) | ![ClassicHandheld](Documentation~/images/preset_handheld.png) |
 
----
+### Adjustable Parameters
 
-## Features / 核心特性
+All switches and numeric parameters are consolidated into one unified panel on `RetroStylizedPostFXController` and in `Tools > Retro Stylized PostFX > Control Panel`:
 
-- **Unity 6 / URP 17+ Native Render Graph**
-  - Uses `AddRasterRenderPass`, `RenderGraphUtils.AddBlitPass`, and explicit `Depth | Normal` `ConfigureInput` declarations (zero Compatibility Mode required).
-  - Properly splits the pipeline around URP Tone Mapping / Bloom:
-    - `OutlinePass` runs at `BeforeRenderingPostProcessing` while full-resolution Depth & Normals buffers are active.
-    - `PixelAndPalettePass` runs at `AfterRenderingPostProcessing` so final quantized palette colors are never shifted by URP Tonemapping or Bloom.
-- **Grazing-Immune Depth + World-Normal Outlines**
-  - Uses distance-invariant Laplacian depth edge detection combined with world-space normal edge detection to prevent zebra stripes across flat tilted floors while cleanly outlining silhouettes and creases.
-  - Supports both Perspective and Orthographic cameras.
-  - Tinted ink mixing (`outlineColorTintMix`) softly harmonizes outlines with underlying surface hues.
-- **Outline-Preserving Pixelation**
-  - Coarse pixel blocks examine sub-cell luminance contrast (`preserveOutlineInPixelation`) so crisp pre-pixelation outlines do not break into disconnected dots at higher grain sizes.
-- **Oklab Retro Palette + Pixel-Aligned Bayer 4×4 Dithering**
-  - Nearest-2 color matching in **Oklab** perceptual color space with a deadzone transition guard (prevents polka-dot noise across clean flat backgrounds).
-  - Ordered 4×4 Bayer dithering snaps strictly to quantized pixel-block coordinates.
-  - Built-in presets: **Fantasy** (SNES/GBA 16-bit RPG), **RetroSciFi** (PC-98 / DOS alien cyber), **CozyVintage** (warm storybook film), **ClassicHandheld** (8-tone Game Boy LCD), plus **Custom** (up to 32 user colors).
-- **Unified Bilingual Inspector & Dockable Control Window (`EN / 中文`)**
-  - Auto-detects Unity Editor system language on first open and provides a persistent **`EN / 中文`** header toggle.
-  - Edit all toggles, sliders, palette presets (with live color swatch preview), and Scene View preview in one place — either on `Main Camera` (`RetroStylizedPostFXController`) or via the dockable window **`Tools > Retro Stylized PostFX > Control Panel`**.
+| Section | Parameter | Range / Type | Description |
+| :--- | :--- | :--- | :--- |
+| **Stage Toggles** | `Enable Outline`, `Enable Pixelation`, `Enable Retro Palette` | `bool` | Independently enable or bypass any stage in the pipeline |
+| **1. Outline** | `Thickness` | `0.0 – 8.0` | Live pre-pixelation outline width in pixel units |
+| **1. Outline** | `Opacity` / `Ink Color` / `Surface Tint Mix` | `0.0 – 1.0` / `Color` | Ink opacity, base ink color, and underlying surface color harmony |
+| **1. Outline** | `Depth Sensitivity` / `Normal Sensitivity` | `0–5` / `0–3` | Fine-tune outer silhouettes vs. interior crease edges |
+| **2. Pixelation** | `Grain Size` (`pixelSize`) | `1 – 16` | Live screen-space pixel grid size (`1` = native resolution) |
+| **2. Pixelation** | `Preserve Outline` | `0.0 – 1.0` | Keeps dark pre-pixelation outlines intact at coarse grain sizes |
+| **3. Retro Palette** | `Preset` | `5 Options` | `Fantasy`, `RetroSciFi`, `CozyVintage`, `ClassicHandheld`, `Custom` |
+| **3. Retro Palette** | `Ordered Dither` | `0.0 – 1.0` | Pixel-aligned Bayer 4×4 ordered dithering (`0` = flat bands) |
+| **3. Retro Palette** | `Palette Blend` | `0.0 – 1.0` | Blend strength toward the nearest quantized palette colors |
+| **Preview** | `Apply in Scene View` | `bool` | Toggle live effect preview inside the Unity Scene View viewport |
 
----
+### Custom Palette Upload & Import
 
-## Requirements / 环境要求
+Switch `Preset` to **Custom** in the Control Panel to supply your own palette (up to 32 colors):
 
-- **Unity 6000.0+** (`Unity 6`)
-- **Universal Render Pipeline (URP) 17.0+** (Render Graph enabled)
+1. **Texture Upload (`Palette Texture`)**: Drag and drop any `.png` / `.jpg` palette strip or LUT `Texture2D` (works even without *Read/Write Enabled* checked in Import Settings) to extract colors automatically.
+2. **File Import (`Import File`)**: Click **Import File (.hex/.gpl/.pal/.png)** to import Lospec `.hex` files, GIMP / Aseprite `.gpl` files, JASC-PAL `.pal` files, or `.png`/`.jpg` swatch images directly from disk.
+3. **Clone Any Built-in Preset (`Copy Preset...`)**: Copy any of the 4 built-in presets into your editable `Custom Colors` array as a starting point.
 
----
+### Features
 
-## Installation / 安装方法
+- **Unity 6 / URP 17+ Native Render Graph**: Uses `AddRasterRenderPass`, `RenderGraphUtils.AddBlitPass`, and explicit `Depth | Normal` declarations without Compatibility Mode.
+- **Correct Ordering Around URP Post-Processing**: `OutlinePass` executes at `BeforeRenderingPostProcessing` (full-res depth/normals), while `PixelAndPalettePass` executes at `AfterRenderingPostProcessing` so URP Tone Mapping or Bloom never distorts quantized palette colors.
+- **Grazing-Immune Edge Detection**: Distance-invariant Laplacian depth edge detection avoids zebra striping across shallow tilted floors and outlines fine geometry cleanly on both Perspective and Orthographic cameras.
+- **Oklab Perceptual Quantization**: Matches colors in Björn Ottosson's Oklab space with a clean deadzone guard so flat shaded areas stay smooth without noisy dithering artifacts.
+- **Bilingual Inspector & Dockable Window (`EN / 中文`)**: Auto-detects Unity Editor language on first open with an instant persistent language toggle.
 
-### Option 1: Install via Git URL (Unity Package Manager)
-1. Open **Window > Package Manager** in Unity.
-2. Click **`+`** > **Install package from git URL...**
-3. Enter your repository URL:
-   ```text
-   https://github.com/infamousssss/urp-retro-stylized-postfx.git
-   ```
+### Requirements & Installation
 
-### Option 2: Local Clone
-Clone or copy this folder into your project's `Packages/` directory or install via **Install package from disk...** pointing to `package.json`.
+- **Unity 6000.0+** (`Unity 6`) with **URP 17.0+** (Render Graph enabled)
+- Open `Window > Package Manager` → `+` → `Add package from git URL...`:
 
----
+```text
+https://github.com/infamousssss/urp-retro-stylized-postfx.git
+```
 
-## Quick Start / 快速上手
+Or add directly to `Packages/manifest.json`:
 
-1. Click Unity top menu: **`Tools > Retro Stylized PostFX > Setup Active URP Renderer & Main Camera`**.
-   - Automatically adds `RetroStylizedPostFXFeature` (with serialized shader references for player builds) to your active URP `UniversalRendererData` assets.
-   - Attaches `RetroStylizedPostFXController` to `Main Camera`.
-2. Open the unified dockable panel at **`Tools > Retro Stylized PostFX > Control Panel`** (or select **`Main Camera`** in the Hierarchy).
-3. Tweak live in Edit Mode or Play Mode (use **`EN / 中文`** in the panel header to switch language anytime):
-   - **Master Toggles**: `Outline` (`描边`) / `Pixelation` (`像素化`) / `Palette` (`复古色板`) / `Scene View` (`Scene预览`) / `Reset` (`重置默认`)
-   - **1. Outline**: `Thickness` (`描边粗细 0~8`), `Opacity` (`描边不透明度 0~1`), `Ink Color` (`描边颜色`)
-   - **2. Pixelation**: `Grain Size` (`像素颗粒大小 1~16`), `Preserve Outline` (`描边保留强度 0~1`)
-   - **3. Retro Palette**: Preset buttons (`Fantasy` / `Retro Sci-Fi` / `Cozy Vintage` / `Handheld` / `Custom`), `Ordered Dither` (`有序抖动强度 0~1`), `Palette Blend` (`色板融合强度 0~1`)
+```json
+{
+  "dependencies": {
+    "com.retrostylized.urp-postfx": "https://github.com/infamousssss/urp-retro-stylized-postfx.git"
+  }
+}
+```
 
-> **Note for Custom Shaders**: For custom surface/foliage shaders to be cleanly occluded by outlines and outlined along their silhouettes, ensure they include URP `DepthOnly` and `DepthNormals` passes.
+### Quick Setup
+
+1. Run **`Tools > Retro Stylized PostFX > Setup Active URP Renderer & Camera`**.
+2. Adjust settings either on **`Main Camera > RetroStylizedPostFXController`** or via **`Tools > Retro Stylized PostFX > Control Panel`**.
+
+> Note for Custom Shaders: Ensure custom surface or foliage shaders include URP `DepthOnly` and `DepthNormals` passes so their silhouettes receive clean outlines and occlude background edges properly.
 
 ---
 
-## Package Layout / 目录结构
+<a id="中文说明"></a>
+## 中文说明
+
+一套完全解耦、零外部依赖的 **Unity 6 / URP 17+ Render Graph** 风格化后处理插件，严格按以下三阶段顺序执行：
+
+> **1. 像素化前描边（深度 + 法线）** → **2. 保描边像素化** → **3. Oklab 复古色板近似取色 + 像素对齐 Bayer 4×4 有序抖动**
+
+支持一键配置 URP 管线、相机实时覆盖调参、自定义色板文件导入与贴图上传，以及支持 **`EN / 中文`** 实时切换的可停靠统一总控面板。
+
+### 分阶段效果预览
+
+每个阶段都可以独立开关；其中 **描边粗细（Outline Thickness `0–8`）** 与 **像素颗粒大小（Pixel Grain Size `1–16`）** 等核心参数均支持在 Scene 视图与 Game 视图中实时拖动调节。
+
+| 原始画面（无后处理） | 阶段 1：仅开启描边（`粗细 = 2`） | 阶段 2：描边 + 像素化（`颗粒大小 = 3`） |
+| :---: | :---: | :---: |
+| ![原始画面](Documentation~/images/stage_0_original.png) | ![仅描边](Documentation~/images/stage_1_outline.png) | ![描边加像素化](Documentation~/images/stage_2_outline_pixel.png) |
+
+### 阶段 3：复古色板预设对比（在像素化之后执行）
+
+| 奇幻物语（Fantasy · 30 色） | 复古科幻（Retro Sci-Fi · 29 色） |
+| :---: | :---: |
+| ![奇幻物语](Documentation~/images/preset_fantasy.png) | ![复古科幻](Documentation~/images/preset_retroscifi.png) |
+
+| 怀旧暖阳（Cozy Vintage · 27 色） | 经典掌机（Classic Handheld · 8 色） |
+| :---: | :---: |
+| ![怀旧暖阳](Documentation~/images/preset_cozyvintage.png) | ![经典掌机](Documentation~/images/preset_handheld.png) |
+
+### 可调节参数汇总
+
+所有开关、滑杆与预设已整合至相机组件 `RetroStylizedPostFXController` 与统一窗口 `Tools > Retro Stylized PostFX > Control Panel`：
+
+| 分组 | 参数名称 | 取值范围 / 类型 | 功能说明 |
+| :--- | :--- | :--- | :--- |
+| **阶段开关** | `开启描边`、`开启像素化`、`开启复古色板` | `开关` | 任意独立启用或跳过三个阶段中的某一步 |
+| **1. 描边** | `描边粗细 (Thickness)` | `0.0 – 8.0` | 实时调节像素化前的描边线条宽度 |
+| **1. 描边** | `不透明度` / `墨色` / `混原色比例` | `0.0 – 1.0` / `颜色` | 调节描边浓度、基础墨色以及与物体表面色调的融合度 |
+| **1. 描边** | `深度敏感度` / `法线敏感度` | `0–5` / `0–3` | 分别微调外轮廓边缘与模型内部折角线 |
+| **2. 像素化** | `像素颗粒大小 (Grain Size)` | `1 – 16` | 实时调节屏幕像素块网格尺寸（`1` 表示原生分辨率） |
+| **2. 像素化** | `描边保留强度 (Preserve Outline)` | `0.0 – 1.0` | 在较大像素颗粒下保持深色描边清晰不断裂 |
+| **3. 复古色板** | `色板预设 (Preset)` | `5 种选项` | 内置 4 套风格预设 + `Custom` 自定义色板 |
+| **3. 复古色板** | `有序抖动强度 (Ordered Dither)` | `0.0 – 1.0` | 默认开启像素对齐 Bayer 4×4 有序抖动，`0` 为纯平涂过渡 |
+| **3. 复古色板** | `色板融合强度 (Palette Blend)` | `0.0 – 1.0` | 控制画面向近似复古色板靠拢的混合比例 |
+| **预览设置** | `在 Scene 视图预览` | `开关` | 控制是否在编辑器 Scene 视图同步预览后处理效果 |
+
+### 自定义上传色板功能
+
+在复古色板栏目中选择 **自定义 (`Custom`)** 后，可通过以下三种方式快速上传或生成自己的颜色板（最多支持 32 种颜色）：
+
+1. **拖拽贴图上传（`色板贴图上传`）**：直接将任意 `.png` / `.jpg` 色板条或 LUT 贴图拖入槽位（无需在导入设置中勾选 *Read/Write Enabled*），插件会自动提取颜色写入自定义色板列表。
+2. **从本地导入色板文件（`导入色板文件`）**：点击 **`导入色板文件 (.hex/.gpl/.pal/.png)`**，直接选择 Lospec `.hex`、GIMP / Aseprite `.gpl`、JASC `.pal` 或任意 `.png`/`.jpg` 色板图文件。
+3. **从内置预设复制微调（`从预设复制...`）**：一键将内置的 4 套预设之一复制到自定义列表中继续增删修改。
+
+### 核心特性
+
+- **Unity 6 / URP 17+ 原生 Render Graph**：全面采用 `AddRasterRenderPass` 与 `RenderGraphUtils.AddBlitPass`，无需回退 Compatibility Mode。
+- **严谨的后处理时序拆分**：`OutlinePass` 位于 `BeforeRenderingPostProcessing` 阶段以采样全分辨率深度和法线；`PixelAndPalettePass` 位于 `AfterRenderingPostProcessing` 阶段，确保色调映射（Tonemapping）与泛光（Bloom）不会污染最终的复古色板色彩。
+- **防掠射角条纹伪影**：采用距离无关的拉普拉斯深度边缘检测并结合世界空间法线折角检测，避免斜视平地面时出现斑马纹，兼容透视与正交相机。
+- **Oklab 感知色板量化**：在 Björn Ottosson 提出的 Oklab 感知色彩空间内查找最近双色并加入死区保护，让纯色平面保持干净整洁。
+- **中英双语总控面板（`EN / 中文`）**：首次打开自动识别编辑器语言，并可在面板右上角随时一键切换并保存偏好。
+
+### 环境要求与安装
+
+- **Unity 6000.0+** (`Unity 6`) 及 **URP 17.0+**（开启 Render Graph）
+- 打开 `Window > Package Manager` → 点击左上角 `+` → `Add package from git URL...`：
+
+```text
+https://github.com/infamousssss/urp-retro-stylized-postfx.git
+```
+
+也可以直接添加到项目 `Packages/manifest.json`：
+
+```json
+{
+  "dependencies": {
+    "com.retrostylized.urp-postfx": "https://github.com/infamousssss/urp-retro-stylized-postfx.git"
+  }
+}
+```
+
+### 快速上手
+
+1. 在菜单栏点击 **`Tools > Retro Stylized PostFX > Setup Active URP Renderer & Camera`** 完成一键装配。
+2. 选中 **`Main Camera`** 检查 `RetroStylizedPostFXController` 组件，或打开 **`Tools > Retro Stylized PostFX > Control Panel`** 弹出独立可停靠控制窗口。
+
+> 自定义 Shader 提示：如果场景中有自定义的植被或地形 Shader，请确保包含 `DepthOnly` 与 `DepthNormals` Pass，以便描边正确包络其轮廓并遮挡背景线条。
+
+---
+
+## Package Layout
 
 ```text
 urp-retro-stylized-postfx/
@@ -95,6 +194,7 @@ urp-retro-stylized-postfx/
 │   └── RetroStylizedPostFXFeature.cs
 ├── Editor/
 │   ├── RetroStylizedPostFX.Editor.asmdef
+│   ├── RetroPaletteImporter.cs
 │   ├── RetroStylizedPostFXControllerEditor.cs
 │   ├── RetroStylizedPostFXLocalization.cs
 │   ├── RetroStylizedPostFXSetup.cs
@@ -106,8 +206,6 @@ urp-retro-stylized-postfx/
 └── Documentation~/
     └── images/
 ```
-
----
 
 ## Credits & License
 

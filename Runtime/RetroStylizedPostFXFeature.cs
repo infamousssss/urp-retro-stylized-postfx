@@ -40,6 +40,7 @@ namespace RetroStylizedPostFX
             public RetroPalettePreset palettePreset = RetroPalettePreset.Fantasy;
             [Range(0f, 1f)] public float paletteStrength = 1.0f;
             [Range(0f, 1f)] public float ditherStrength = 0.45f;
+            public Texture2D customPaletteTexture;
             public Color[] customPalette = new[]
             {
                 new Color(0.09f, 0.08f, 0.14f, 1f),
@@ -185,6 +186,7 @@ namespace RetroStylizedPostFX
                     palettePreset = ctrl.palettePreset,
                     paletteStrength = ctrl.paletteStrength,
                     ditherStrength = ctrl.ditherStrength,
+                    customPaletteTexture = ctrl.customPaletteTexture,
                     customPalette = ctrl.customPalette,
                     applyInSceneView = ctrl.applyInSceneView
                 };
@@ -206,6 +208,7 @@ namespace RetroStylizedPostFX
                 palettePreset = settings.palettePreset,
                 paletteStrength = settings.paletteStrength,
                 ditherStrength = settings.ditherStrength,
+                customPaletteTexture = settings.customPaletteTexture,
                 customPalette = settings.customPalette,
                 applyInSceneView = settings.applyInSceneView
             };
@@ -227,6 +230,7 @@ namespace RetroStylizedPostFX
             public RetroPalettePreset palettePreset;
             public float paletteStrength;
             public float ditherStrength;
+            public Texture2D customPaletteTexture;
             public Color[] customPalette;
             public bool applyInSceneView;
         }
@@ -371,9 +375,17 @@ namespace RetroStylizedPostFX
                 int paletteCount = 0;
                 if (m_RunPalette)
                 {
+                    Color[] srcPalette = m_Params.customPalette;
+                    if (m_Params.palettePreset == RetroPalettePreset.Custom &&
+                        (srcPalette == null || srcPalette.Length == 0) &&
+                        m_Params.customPaletteTexture != null)
+                    {
+                        srcPalette = RetroPalettePresets.ExtractReadableTextureColors(m_Params.customPaletteTexture);
+                    }
+
                     paletteCount = RetroPalettePresets.FillPaletteBuffers(
                         m_Params.palettePreset,
-                        m_Params.customPalette,
+                        srcPalette,
                         m_PaletteLinear,
                         m_PaletteOklab);
                     if (paletteCount < 1)
