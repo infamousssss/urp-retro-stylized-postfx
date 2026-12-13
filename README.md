@@ -37,7 +37,8 @@ A standalone, zero-dependency **Unity 6 / URP 17+ Render Graph** post-processing
   - Nearest-2 color matching in **Oklab** perceptual color space with a deadzone transition guard (prevents polka-dot noise across clean flat backgrounds).
   - Ordered 4×4 Bayer dithering snaps strictly to quantized pixel-block coordinates.
   - Built-in presets: **Fantasy** (SNES/GBA 16-bit RPG), **RetroSciFi** (PC-98 / DOS alien cyber), **CozyVintage** (warm storybook film), **ClassicHandheld** (8-tone Game Boy LCD), plus **Custom** (up to 32 user colors).
-- **Unified Single-Panel Inspector & Dockable Control Window**
+- **Unified Bilingual Inspector & Dockable Control Window (`EN / 中文`)**
+  - Auto-detects Unity Editor system language on first open and provides a persistent **`EN / 中文`** header toggle.
   - Edit all toggles, sliders, palette presets (with live color swatch preview), and Scene View preview in one place — either on `Main Camera` (`RetroStylizedPostFXController`) or via the dockable window **`Tools > Retro Stylized PostFX > Control Panel`**.
 
 ---
@@ -70,11 +71,11 @@ Clone or copy this folder into your project's `Packages/` directory or install v
    - Automatically adds `RetroStylizedPostFXFeature` (with serialized shader references for player builds) to your active URP `UniversalRendererData` assets.
    - Attaches `RetroStylizedPostFXController` to `Main Camera`.
 2. Open the unified dockable panel at **`Tools > Retro Stylized PostFX > Control Panel`** (or select **`Main Camera`** in the Hierarchy).
-3. Tweak live in Edit Mode or Play Mode:
-   - **Master Toggles**: `描边 (Outline)` / `像素化 (Pixelation)` / `复古色板 (Retro Palette)` / `Scene预览` / `重置默认`
-   - **1. Outline**: `描边粗细 (0~8)`, `描边不透明度 (0~1)`, `描边颜色`
-   - **2. Pixelation**: `像素颗粒大小 (1~16)`, `描边保留强度 (0~1)`
-   - **3. Retro Palette**: Preset buttons (`奇幻` / `复古科幻` / `怀旧暖阳` / `经典掌机` / `自定义`), `有序抖动强度 (0~1)`, `色板融合强度 (0~1)`
+3. Tweak live in Edit Mode or Play Mode (use **`EN / 中文`** in the panel header to switch language anytime):
+   - **Master Toggles**: `Outline` (`描边`) / `Pixelation` (`像素化`) / `Palette` (`复古色板`) / `Scene View` (`Scene预览`) / `Reset` (`重置默认`)
+   - **1. Outline**: `Thickness` (`描边粗细 0~8`), `Opacity` (`描边不透明度 0~1`), `Ink Color` (`描边颜色`)
+   - **2. Pixelation**: `Grain Size` (`像素颗粒大小 1~16`), `Preserve Outline` (`描边保留强度 0~1`)
+   - **3. Retro Palette**: Preset buttons (`Fantasy` / `Retro Sci-Fi` / `Cozy Vintage` / `Handheld` / `Custom`), `Ordered Dither` (`有序抖动强度 0~1`), `Palette Blend` (`色板融合强度 0~1`)
 
 > **Note for Custom Shaders**: For custom surface/foliage shaders to be cleanly occluded by outlines and outlined along their silhouettes, ensure they include URP `DepthOnly` and `DepthNormals` passes.
 
@@ -95,6 +96,7 @@ urp-retro-stylized-postfx/
 ├── Editor/
 │   ├── RetroStylizedPostFX.Editor.asmdef
 │   ├── RetroStylizedPostFXControllerEditor.cs
+│   ├── RetroStylizedPostFXLocalization.cs
 │   ├── RetroStylizedPostFXSetup.cs
 │   └── RetroStylizedPostFXWindow.cs
 ├── Shaders/

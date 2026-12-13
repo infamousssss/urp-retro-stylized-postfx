@@ -5,11 +5,11 @@ namespace RetroStylizedPostFX
 {
     public enum RetroPalettePreset
     {
-        Fantasy = 0,          // 奇幻 16-bit RPG (SNES / GBA)
-        RetroSciFi = 1,       // 复古科幻 (PC-98 / DOS Alien Cyber)
-        CozyVintage = 2,      // 怀旧暖阳绘本 (Warm Storybook / Film Vintage)
-        ClassicHandheld = 3,  // 经典掌机 8 阶橄榄绿 (Game Boy LCD)
-        Custom = 4            // 自定义色板
+        Fantasy = 0,          // Fantasy 16-bit RPG (SNES / GBA) / 奇幻物语
+        RetroSciFi = 1,       // Retro Sci-Fi (PC-98 / DOS Alien Cyber) / 复古科幻
+        CozyVintage = 2,      // Cozy Vintage (Warm Storybook / Film) / 怀旧暖阳
+        ClassicHandheld = 3,  // Classic Handheld 8-step Olive LCD (Game Boy) / 经典掌机
+        Custom = 4            // User-defined custom palette / 自定义色板
     }
 
     public static class RetroPalettePresets

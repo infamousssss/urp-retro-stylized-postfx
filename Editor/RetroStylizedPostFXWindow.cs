@@ -50,9 +50,13 @@ namespace RetroStylizedPostFX.Editor
 
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
-                GUILayout.Label("Outline · Pixelation · Retro Palette", EditorStyles.miniBoldLabel);
+                GUILayout.Label(
+                    RetroStylizedPostFXLocalization.T("Outline · Pixelation · Retro Palette", "描边 · 像素化 · 复古色板"),
+                    EditorStyles.miniBoldLabel);
                 GUILayout.FlexibleSpace();
-                if (m_Controller != null && GUILayout.Button("Select Controller", EditorStyles.toolbarButton))
+                if (m_Controller != null && GUILayout.Button(
+                        RetroStylizedPostFXLocalization.T("Select Controller", "选中控制器"),
+                        EditorStyles.toolbarButton))
                 {
                     Selection.activeGameObject = m_Controller.gameObject;
                     EditorGUIUtility.PingObject(m_Controller.gameObject);
@@ -61,8 +65,16 @@ namespace RetroStylizedPostFX.Editor
 
             if (m_Controller == null)
             {
-                EditorGUILayout.HelpBox("No RetroStylizedPostFXController found in the active scene.", MessageType.Info);
-                if (GUILayout.Button("Setup Active URP Renderer & Main Camera", GUILayout.Height(28f)))
+                EditorGUILayout.HelpBox(
+                    RetroStylizedPostFXLocalization.T(
+                        "No RetroStylizedPostFXController found in the active scene.",
+                        "当前场景未检测到 RetroStylizedPostFXController 组件。"),
+                    MessageType.Info);
+                if (GUILayout.Button(
+                        RetroStylizedPostFXLocalization.T(
+                            "Setup Active URP Renderer & Main Camera",
+                            "一键挂载并配置当前 URP Renderer 与主相机"),
+                        GUILayout.Height(28f)))
                 {
                     RetroStylizedPostFXSetup.SetupActiveURPRendererAndCamera();
                     RefreshTarget();
