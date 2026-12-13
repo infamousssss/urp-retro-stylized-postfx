@@ -2,6 +2,11 @@
   "name": "com.retrostylized.urp-postfx",
   "version": "1.0.0",
   "displayName": "URP Retro Stylized PostFX",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/infamousssss/urp-retro-stylized-postfx.git"
+  },
   "description": "Unity 6 / URP 17 Render Graph post-processing pipeline: Pre-pixelation Depth+Normals Outline, Outline-Preserving Pixelation, and Oklab Retro Palette Quantization with Pixel-Aligned Bayer 4x4 Ordered Dithering (4 presets + custom) and Unified Control Panel.",
   "unity": "6000.0",
   "dependencies": {

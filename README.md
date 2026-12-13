@@ -56,7 +56,7 @@ A standalone, zero-dependency **Unity 6 / URP 17+ Render Graph** post-processing
 2. Click **`+`** > **Install package from git URL...**
 3. Enter your repository URL:
    ```text
-   https://github.com/<your-username>/urp-retro-stylized-postfx.git
+   https://github.com/infamousssss/urp-retro-stylized-postfx.git
    ```
 
 ### Option 2: Local Clone
