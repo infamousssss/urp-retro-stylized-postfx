@@ -1,0 +1,22 @@
+# OS & Editor junk (Unity .meta files MUST remain tracked in UPM packages)
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE files
+.vs/
+.vscode/
+.idea/
+*.csproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
