@@ -13,6 +13,17 @@ A standalone, zero-dependency **Unity 6 / URP 17+ Render Graph** post-processing
 
 Includes one-click URP Renderer Feature setup, live runtime parameter overrides on your camera, custom palette upload/import, and a unified dockable Control Panel with an instant `EN / 中文` language toggle.
 
+### Live Motion Preview
+
+![Motion Stability Preview](Documentation~/images/motion_preview.gif)
+
+### Why This Plugin?
+
+- **Native Unity 6 / URP 17+ Render Graph**: Upgrading to Unity 6 breaks or deprecates many legacy post-processing scripts. This package is built natively on Render Graph (`AddRasterRenderPass` / `RenderGraphUtils.AddBlitPass`) with zero Compatibility Mode required.
+- **Built for Clean Aesthetics**: Naive downsampling breaks outlines and muddies colors. Our strict **Outline → Outline-Preserving Pixelation → Oklab + Pixel-Aligned Bayer 4×4** order keeps silhouettes crisp and colors clean.
+- **Artist & Game Jam Friendly**: Zero HLSL knowledge required—1-click URP setup, live bilingual Control Panel, and instant **Lospec** palette compatibility (`.hex`, `.gpl`, `.pal`, `.png` / 1D swatch textures).
+- **Motion & Camera Stability**: Includes a deadzone transition guard to prevent dithering noise across flat surfaces, pixel-locked Bayer coordinates, and full support for both Perspective and Orthographic cameras.
+
 ### Pipeline Progression
 
 Every stage can be toggled independently, and core parameters such as **Outline Thickness** (`0–8`) and **Pixel Grain Size** (`1–16`) can be tuned live in both Scene View and Game View.
@@ -100,6 +111,17 @@ Or add directly to `Packages/manifest.json`:
 > **1. 像素化前描边（深度 + 法线）** → **2. 保描边像素化** → **3. Oklab 复古色板近似取色 + 像素对齐 Bayer 4×4 有序抖动**
 
 支持一键配置 URP 管线、相机实时覆盖调参、自定义色板文件导入与贴图上传，以及支持 **`EN / 中文`** 实时切换的可停靠统一总控面板。
+
+### 动态实机演示
+
+![动态实机演示](Documentation~/images/motion_preview.gif)
+
+### 为什么选择这个插件？
+
+- **Unity 6 / URP 17+ 原生 Render Graph 支持**：升级到 Unity 6 后，大量旧版像素化/描边脚本会报错或提示过时。本插件零外部依赖，原生基于 Render Graph 构建，无需开启兼容模式。
+- **解决“断线”与“发灰发脏”痛点**：区别于简单的暴力降采样，严格采用 **像素化前描边 → 保描边像素化 → Oklab 感知取色 + 像素对齐 Bayer 4×4 抖动**，保证轮廓连贯、色彩干净。
+- **对美术与个人开发者友好**：无需改写 HLSL 代码，支持一键配置、中英双语总控面板，并**直接兼容 Lospec 常见色板格式**（`.hex`、`.gpl`、`.pal`、`.png` / 1D 贴图），适合独立游戏、Game Jam 快速出效果或作为技术美术作品集展示。
+- **动态与相机兼容性**：内置死区过渡保护以减少纯色平面噪点闪烁，抖动网格严格对齐像素块，同时支持透视相机与正交相机。
 
 ### 分阶段效果预览
 
