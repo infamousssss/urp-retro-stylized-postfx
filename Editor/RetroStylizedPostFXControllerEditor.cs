@@ -51,11 +51,19 @@ namespace RetroStylizedPostFX.Editor
             {
                 Color[] extracted = RetroPaletteImporter.ExtractColorsFromTexture(pickedTex);
                 if (extracted.Length > 0)
+                {
                     WriteColorArrayProperty(arrayProp, extracted);
+                    so.ApplyModifiedProperties();
+                    EditorUtility.SetDirty(ctrl);
+                    SceneView.RepaintAll();
+                    EditorApplication.QueuePlayerLoopUpdate();
+                }
                 else
+                {
                     Debug.LogWarning("[RetroStylizedPostFX] " + RetroStylizedPostFXLocalization.T(
                         "No opaque colors found in texture.",
                         "未能从贴图中提取到有效不透明颜色。"));
+                }
             }
 
             EditorGUILayout.BeginHorizontal();
@@ -71,6 +79,8 @@ namespace RetroStylizedPostFX.Editor
                     WriteColorArrayProperty(arrayProp, imported);
                     so.ApplyModifiedProperties();
                     EditorUtility.SetDirty(ctrl);
+                    SceneView.RepaintAll();
+                    EditorApplication.QueuePlayerLoopUpdate();
                     Debug.Log($"[RetroStylizedPostFX] Imported {imported.Length} colors from {fileName}.");
                 }
             }
@@ -88,10 +98,16 @@ namespace RetroStylizedPostFX.Editor
                     string menuLabel = labels != null && i < labels.Length ? labels[i] : p.ToString();
                     menu.AddItem(new GUIContent(menuLabel), false, () =>
                     {
-                        so.Update();
-                        WriteColorArrayProperty(so.FindProperty("customPalette"), RetroPalettePresets.GetPresetColors(p));
-                        so.ApplyModifiedProperties();
+                        if (ctrl == null)
+                            return;
+
+                        SerializedObject freshSo = new SerializedObject(ctrl);
+                        freshSo.Update();
+                        WriteColorArrayProperty(freshSo.FindProperty("customPalette"), RetroPalettePresets.GetPresetColors(p));
+                        freshSo.ApplyModifiedProperties();
                         EditorUtility.SetDirty(ctrl);
+                        SceneView.RepaintAll();
+                        EditorApplication.QueuePlayerLoopUpdate();
                     });
                 }
                 menu.ShowAsContext();

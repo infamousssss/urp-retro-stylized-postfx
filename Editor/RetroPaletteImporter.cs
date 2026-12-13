@@ -71,8 +71,18 @@ namespace RetroStylizedPostFX.Editor
                 return Array.Empty<Color>();
 
             importedFileName = Path.GetFileName(path);
-            string ext = Path.GetExtension(path).ToLowerInvariant();
+            return ImportFromFile(path);
+        }
 
+        /// <summary>
+        /// Imports up to MaxColors colors directly from a .hex, .gpl, .pal, or image file path.
+        /// </summary>
+        public static Color[] ImportFromFile(string path)
+        {
+            if (string.IsNullOrEmpty(path) || !File.Exists(path))
+                return Array.Empty<Color>();
+
+            string ext = Path.GetExtension(path).ToLowerInvariant();
             switch (ext)
             {
                 case ".hex":
