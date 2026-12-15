@@ -23,20 +23,29 @@ Every stage can be toggled independently, and core parameters such as **Outline 
 | :---: | :---: | :---: |
 | ![Original](Documentation~/images/stage_0_original.png) | ![Outline Only](Documentation~/images/stage_1_outline.png) | ![Outline + Pixelation](Documentation~/images/stage_2_outline_pixel.png) |
 
-### Stage 3: Retro Palette Presets (After Pixelation, Up to 64 Colors)
+### Stage 3 · Retro Palette Quantization
 
-Built-in presets are organized into **Multi-Color Retro (48–64 colors)** for wide-gamut fidelity and **Hardcore Retro (8–32 colors)** for classic limited-color consoles, plus **1-Click Scene Palette Extraction** and **Custom Palettes (up to 64 colors)**:
+#### Multi-Color Retro (High-Fidelity · 48–64 Colors)
 
-- **Multi-Color Retro**: `Fantasy (64)` · `Cozy Vintage (56)` · `Retro Sci-Fi (48)`
-- **Hardcore Retro**: `Hardcore Fantasy (32)` · `Hardcore Vintage (32)` · `Classic Handheld (8)`
+Oklab matching favors swatches of similar hue, chroma, and lightness for saturated colors, and protects bright neutral highlights. Dedicated blue and cyan ramps keep the pond and waterfall vivid, while foliage, blossoms, snow, and foam retain their own color and brightness ranges.
 
-| Fantasy | Retro Sci-Fi |
-| :---: | :---: |
-| ![Fantasy](Documentation~/images/preset_fantasy.png) | ![RetroSciFi](Documentation~/images/preset_retroscifi.png) |
+| Fantasy · 64 Colors | Cozy Vintage · 56 Colors | Retro Sci-Fi · 48 Colors |
+| :---: | :---: | :---: |
+| ![Fantasy 64 on the four-season island](Documentation~/images/preset_fantasy.png) | ![Cozy Vintage 56 on the four-season island](Documentation~/images/preset_cozyvintage.png) | ![Retro Sci-Fi 48 on the four-season island](Documentation~/images/preset_retroscifi.png) |
 
-| Cozy Vintage | Classic Handheld (8 Colors) |
-| :---: | :---: |
-| ![CozyVintage](Documentation~/images/preset_cozyvintage.png) | ![ClassicHandheld](Documentation~/images/preset_handheld.png) |
+#### Hardcore Retro (Limited-Color · 8–32 Colors)
+
+The 32-color presets use tighter color ramps for a console-era look with broader bands of color and stronger separation between light and shadow. Classic Handheld reduces the scene to eight colors for a classic portable-console look.
+
+| Hardcore Fantasy · 32 Colors | Hardcore Vintage · 32 Colors | Classic Handheld · 8 Colors |
+| :---: | :---: | :---: |
+| ![Hardcore Fantasy 32 on the four-season island](Documentation~/images/preset_hardcore_fantasy.png) | ![Hardcore Vintage 32 on the four-season island](Documentation~/images/preset_hardcore_vintage.png) | ![Classic Handheld 8 on the four-season island](Documentation~/images/preset_handheld.png) |
+
+#### 1-Click Scene Palette Extraction & Editable 64-Color Custom Palette
+
+![Original island alongside the 48- and 16-color extracted renders, with their actual palette swatches](Documentation~/images/feature_scene_extract.png)
+
+Extract **8, 16, 32, 48, or 64 colors** from the active Scene View or Main Camera with zero external dependencies. `BypassForCapture` temporarily skips PostFX without dirtying assets during capture. Hue- and chroma-weighted Oklab k-means++ gives small saturated details such as cyan water and pink blossoms a chance to keep a swatch. The result is written to **Custom**, where individual swatches can be edited in an eight-column grid with Undo. Lospec files and palette textures can also supply up to **64 colors**.
 
 ### Core Features
 
@@ -126,20 +135,29 @@ Or add directly to `Packages/manifest.json`:
 | :---: | :---: | :---: |
 | ![原始画面](Documentation~/images/stage_0_original.png) | ![仅描边](Documentation~/images/stage_1_outline.png) | ![描边加像素化](Documentation~/images/stage_2_outline_pixel.png) |
 
-### 阶段 3：复古色板预设对比（在像素化之后执行，最高 64 色）
+### 阶段 3 · 复古色板量化
 
-内置色板划分为 **多色复古（保真 · 48~64 色）** 与 **硬核复古（限色 · 8~32 色）** 双档，并支持 **一键从当前画面提取色板** 与 **自定义色板（最多 64 色）**：
+#### 多色复古（高保真 · 48–64 色）
 
-- **多色复古**：`四季奇幻 (64 色)` · `怀旧暖阳 (56 色)` · `复古科幻 (48 色)`
-- **硬核复古**：`硬核奇幻 (32 色)` · `硬核暖阳 (32 色)` · `经典掌机 (8 色)`
+Oklab 匹配优先为高彩度区域选取色相、彩度和明度相近的色块，并保护接近白色的高光。专门的蓝青色阶让池水与瀑布保持鲜亮，花叶、积雪和泡沫也能保留各自的色相与明暗层次。
 
-| 奇幻物语（Fantasy） | 复古科幻（Retro Sci-Fi） |
-| :---: | :---: |
-| ![奇幻物语](Documentation~/images/preset_fantasy.png) | ![复古科幻](Documentation~/images/preset_retroscifi.png) |
+| 四季奇幻 · 64 色 | 怀旧暖阳 · 56 色 | 复古科幻 · 48 色 |
+| :---: | :---: | :---: |
+| ![四季奇幻 64 色下的四季岛](Documentation~/images/preset_fantasy.png) | ![怀旧暖阳 56 色下的四季岛](Documentation~/images/preset_cozyvintage.png) | ![复古科幻 48 色下的四季岛](Documentation~/images/preset_retroscifi.png) |
 
-| 怀旧暖阳（Cozy Vintage） | 经典掌机（Classic Handheld · 8 色） |
-| :---: | :---: |
-| ![怀旧暖阳](Documentation~/images/preset_cozyvintage.png) | ![经典掌机](Documentation~/images/preset_handheld.png) |
+#### 硬核复古（限色 · 8–32 色）
+
+两套 32 色预设压缩了色阶，以更大块的颜色和更明确的明暗分界呈现经典主机风格。经典掌机仅用 8 色重绘场景，呈现早期掌机的限色观感。
+
+| 硬核奇幻 · 32 色 | 硬核暖阳 · 32 色 | 经典掌机 · 8 色 |
+| :---: | :---: | :---: |
+| ![硬核奇幻 32 色下的四季岛](Documentation~/images/preset_hardcore_fantasy.png) | ![硬核暖阳 32 色下的四季岛](Documentation~/images/preset_hardcore_vintage.png) | ![经典掌机 8 色下的四季岛](Documentation~/images/preset_handheld.png) |
+
+#### 一键场景色板提取与可编辑的 64 色自定义色板
+
+![四季岛原图、48 色与 16 色提取结果对比，下方展示实际提取的色块](Documentation~/images/feature_scene_extract.png)
+
+从当前 Scene 视图或主相机一键提取 **8、16、32、48 或 64 色**，无需外部依赖。`BypassForCapture` 仅在捕获时临时旁路后处理，捕获本身不会将资产标记为已修改。按色相和彩度加权的 Oklab k-means++ 聚类能照顾青蓝水体和粉色花朵等小面积鲜艳细节。结果写入 **自定义（`Custom`）** 色板，可在支持 Undo 的 8 列网格中逐个编辑。导入 Lospec 文件或色板贴图也支持最多 **64 色**。
 
 ### 核心特性
 
