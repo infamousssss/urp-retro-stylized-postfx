@@ -1,11 +1,17 @@
+using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using static RetroStylizedPostFX.Editor.RetroStylizedPostFXLocalization;
 
 namespace RetroStylizedPostFX.Editor
 {
     [CustomEditor(typeof(RetroStylizedPostFXController))]
     public class RetroStylizedPostFXControllerEditor : UnityEditor.Editor
     {
+        private static readonly int[] ExtractionCounts = { 8, 16, 32, 48, RetroPalettePresets.MaxColors };
+        private static readonly string[] ExtractionLabels = { "8", "16", "32", "48", "64" };
+        private static int s_ExtractionCount = 48;
         private bool m_ShowAdvanced;
 
         public override void OnInspectorGUI()
@@ -20,104 +26,186 @@ namespace RetroStylizedPostFX.Editor
             }
         }
 
-        private static void DrawCustomPaletteSection(SerializedObject so, RetroStylizedPostFXController ctrl)
+        private static void DrawPresetGroup(
+            SerializedProperty presetProp, string heading, IReadOnlyList<RetroPalettePreset> presets)
         {
-            SerializedProperty texProp = so.FindProperty("customPaletteTexture");
-            SerializedProperty arrayProp = so.FindProperty("customPalette");
-
-            EditorGUILayout.BeginHorizontal();
-            EditorGUI.BeginChangeCheck();
-            EditorGUILayout.PropertyField(
-                texProp,
-                RetroStylizedPostFXLocalization.GC(
-                    "Palette Texture",
-                    "色板贴图上传",
-                    "Drop any PNG/LUT Texture2D to extract up to 32 colors automatically.",
-                    "拖入任意 PNG / LUT 贴图（无需开启 Read/Write），自动提取最多 32 色。"));
-            bool texChanged = EditorGUI.EndChangeCheck();
-
-            using (new EditorGUI.DisabledScope(texProp.objectReferenceValue == null))
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                if (GUILayout.Button(
-                        RetroStylizedPostFXLocalization.T("Extract", "提取"),
-                        GUILayout.Width(64f)))
+                EditorGUILayout.LabelField(heading, EditorStyles.boldLabel);
+                using (GUI.Scope buttons = EditorGUIUtility.currentViewWidth < 390f
+                    ? (GUI.Scope)new EditorGUILayout.VerticalScope()
+                    : new EditorGUILayout.HorizontalScope())
                 {
-                    texChanged = true;
+                    foreach (RetroPalettePreset preset in presets)
+                    {
+                        if (GUILayout.Toggle(presetProp.intValue == (int)preset, PresetWithCount(preset),
+                            "Button", GUILayout.Height(22f)))
+                        {
+                            presetProp.intValue = (int)preset;
+                        }
+                    }
+                }
+
+                foreach (RetroPalettePreset preset in presets)
+                {
+                    if (presetProp.intValue != (int)preset)
+                        continue;
+
+                    Color[] swatches = RetroPalettePresets.GetPresetColors(preset);
+                    DrawPaletteSwatchStrip(swatches.Length, index => swatches[index]);
+                    break;
                 }
             }
-            EditorGUILayout.EndHorizontal();
+        }
 
-            if (texChanged && texProp.objectReferenceValue is Texture2D pickedTex)
+        private static void DrawCustomPaletteSection(
+            SerializedObject so, RetroStylizedPostFXController ctrl, SerializedProperty presetProp)
+        {
+            SerializedProperty colors = so.FindProperty("customPalette");
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                Color[] extracted = RetroPaletteImporter.ExtractColorsFromTexture(pickedTex);
-                if (extracted.Length > 0)
+                EditorGUILayout.LabelField(CustomTitle, EditorStyles.boldLabel);
+                s_ExtractionCount = EditorGUILayout.IntPopup(ExtractionCount, s_ExtractionCount,
+                    ExtractionLabels, ExtractionCounts);
+                if (GUILayout.Button(ExtractCurrentView, GUILayout.Height(24f)))
+                    RetroPaletteSceneExtractor.QueueExtraction(ctrl, s_ExtractionCount);
+
+                bool customActive = presetProp.intValue == (int)RetroPalettePreset.Custom;
+                if (GUILayout.Toggle(customActive, GetPresetLabels()[(int)RetroPalettePreset.Custom], "Button"))
+                    presetProp.intValue = (int)RetroPalettePreset.Custom;
+
+                if (GUILayout.Button(ImportPalette))
                 {
-                    WriteColorArrayProperty(arrayProp, extracted);
-                    so.ApplyModifiedProperties();
-                    EditorUtility.SetDirty(ctrl);
-                    SceneView.RepaintAll();
-                    EditorApplication.QueuePlayerLoopUpdate();
+                    Color[] imported = RetroPaletteImporter.ImportFromFileDialog(out string fileName);
+                    if (imported.Length > 0)
+                    {
+                        WriteColorArrayProperty(colors, imported);
+                        presetProp.intValue = (int)RetroPalettePreset.Custom;
+                        Debug.Log($"[RetroStylizedPostFX] Imported {imported.Length} colors from {fileName}.");
+                    }
                 }
-                else
+
+                if (presetProp.intValue != (int)RetroPalettePreset.Custom)
                 {
-                    Debug.LogWarning("[RetroStylizedPostFX] " + RetroStylizedPostFXLocalization.T(
-                        "No opaque colors found in texture.",
-                        "未能从贴图中提取到有效不透明颜色。"));
+                    if (GUILayout.Button(CopyCurrentPreset))
+                    {
+                        WriteColorArrayProperty(colors, RetroPalettePresets.GetPresetColors((RetroPalettePreset)presetProp.intValue));
+                        presetProp.intValue = (int)RetroPalettePreset.Custom;
+                    }
+                    return;
+                }
+
+                if (GUILayout.Button(CopyPreset))
+                    ShowCopyPresetMenu(ctrl);
+
+                DrawTexturePalette(so.FindProperty("customPaletteTexture"), colors);
+                DrawPaletteSwatchStrip(Mathf.Min(colors.arraySize, RetroPalettePresets.MaxColors),
+                    index => colors.GetArrayElementAtIndex(index).colorValue);
+                DrawCustomColors(colors);
+            }
+        }
+
+        private static void DrawTexturePalette(SerializedProperty texture, SerializedProperty colors)
+        {
+            bool extract;
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUI.BeginChangeCheck();
+                EditorGUILayout.PropertyField(texture, PaletteTexture);
+                extract = EditorGUI.EndChangeCheck();
+                using (new EditorGUI.DisabledScope(texture.objectReferenceValue == null))
+                {
+                    if (GUILayout.Button(ExtractTexture, GUILayout.Width(64f)))
+                        extract = true;
                 }
             }
 
-            EditorGUILayout.BeginHorizontal();
-            if (GUILayout.Button(
-                    RetroStylizedPostFXLocalization.T(
-                        "Import File (.hex/.gpl/.pal/.png)",
-                        "导入色板文件 (.hex/.gpl/.pal/.png)"),
-                    GUILayout.Height(22f)))
-            {
-                Color[] imported = RetroPaletteImporter.ImportFromFileDialog(out string fileName);
-                if (imported.Length > 0)
-                {
-                    WriteColorArrayProperty(arrayProp, imported);
-                    so.ApplyModifiedProperties();
-                    EditorUtility.SetDirty(ctrl);
-                    SceneView.RepaintAll();
-                    EditorApplication.QueuePlayerLoopUpdate();
-                    Debug.Log($"[RetroStylizedPostFX] Imported {imported.Length} colors from {fileName}.");
-                }
-            }
+            if (!extract || !(texture.objectReferenceValue is Texture2D source))
+                return;
 
-            if (GUILayout.Button(
-                    RetroStylizedPostFXLocalization.T("Copy Preset...", "从预设复制..."),
-                    GUILayout.Width(110f),
-                    GUILayout.Height(22f)))
+            Color[] extracted = RetroPaletteImporter.ExtractColorsFromTexture(source);
+            if (extracted.Length > 0)
+                WriteColorArrayProperty(colors, extracted);
+            else
+                Debug.LogWarning("[RetroStylizedPostFX] " + NoTextureColors);
+        }
+
+        private static void ShowCopyPresetMenu(RetroStylizedPostFXController ctrl)
+        {
+            var menu = new GenericMenu();
+            AddPresets(RetroPalettePresets.MultiColorPresets);
+            AddPresets(RetroPalettePresets.HardcorePresets);
+            menu.ShowAsContext();
+
+            void AddPresets(IReadOnlyList<RetroPalettePreset> presets)
             {
-                GenericMenu menu = new GenericMenu();
-                string[] labels = RetroStylizedPostFXLocalization.GetPresetLabels();
-                for (int i = 0; i <= (int)RetroPalettePreset.ClassicHandheld; i++)
+                foreach (RetroPalettePreset preset in presets)
                 {
-                    RetroPalettePreset p = (RetroPalettePreset)i;
-                    string menuLabel = labels != null && i < labels.Length ? labels[i] : p.ToString();
-                    menu.AddItem(new GUIContent(menuLabel), false, () =>
+                    menu.AddItem(new GUIContent(PresetWithCount(preset)), false, () =>
                     {
                         if (ctrl == null)
                             return;
 
-                        SerializedObject freshSo = new SerializedObject(ctrl);
-                        freshSo.Update();
-                        WriteColorArrayProperty(freshSo.FindProperty("customPalette"), RetroPalettePresets.GetPresetColors(p));
-                        freshSo.ApplyModifiedProperties();
-                        EditorUtility.SetDirty(ctrl);
-                        SceneView.RepaintAll();
-                        EditorApplication.QueuePlayerLoopUpdate();
+                        using (var serialized = new SerializedObject(ctrl))
+                        {
+                            WriteColorArrayProperty(serialized.FindProperty("customPalette"), RetroPalettePresets.GetPresetColors(preset));
+                            serialized.FindProperty("palettePreset").intValue = (int)RetroPalettePreset.Custom;
+                            if (serialized.ApplyModifiedProperties())
+                                RetroPaletteSceneExtractor.RepaintPreviews();
+                        }
                     });
                 }
-                menu.ShowAsContext();
             }
-            EditorGUILayout.EndHorizontal();
+        }
 
-            EditorGUILayout.PropertyField(
-                arrayProp,
-                RetroStylizedPostFXLocalization.GC("Custom Colors", "自定义颜色列表", "Up to 32 user colors.", "自定义色板颜色（最多 32 色）"),
-                true);
+        private static void DrawCustomColors(SerializedProperty colors)
+        {
+            const int columns = 8;
+            int count = Mathf.Min(colors.arraySize, RetroPalettePresets.MaxColors);
+            int removeIndex = -1;
+            for (int first = 0; first < count; first += columns)
+            {
+                Rect row = EditorGUILayout.GetControlRect(false, 37f);
+                float step = row.width / columns;
+                for (int column = 0; column < columns && first + column < count; column++)
+                {
+                    int index = first + column;
+                    SerializedProperty color = colors.GetArrayElementAtIndex(index);
+                    var field = new Rect(row.x + column * step, row.y, Mathf.Max(1f, step - 3f), 18f);
+                    using (new EditorGUI.PropertyScope(field, GUIContent.none, color))
+                    {
+                        EditorGUI.BeginChangeCheck();
+                        Color next = EditorGUI.ColorField(field, GUIContent.none, color.colorValue, false, false, false);
+                        if (EditorGUI.EndChangeCheck())
+                            color.colorValue = next;
+                    }
+
+                    var remove = new Rect(field.x, row.y + 19f, field.width, 16f);
+                    if (GUI.Button(remove, RemoveSwatch(index), EditorStyles.miniButton))
+                        removeIndex = index;
+                }
+            }
+
+            if (removeIndex >= 0)
+                colors.DeleteArrayElementAtIndex(removeIndex);
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                using (new EditorGUI.DisabledScope(colors.arraySize >= RetroPalettePresets.MaxColors))
+                {
+                    if (GUILayout.Button(AddSwatch))
+                    {
+                        int index = colors.arraySize++;
+                        colors.GetArrayElementAtIndex(index).colorValue = Color.white;
+                    }
+                }
+
+                if (GUILayout.Button(ResetSwatches))
+                    WriteColorArrayProperty(colors, RetroPalettePresets.CreateStarterPalette());
+
+                GUILayout.Label($"{Mathf.Min(colors.arraySize, RetroPalettePresets.MaxColors)} / {RetroPalettePresets.MaxColors}",
+                    EditorStyles.miniLabel);
+            }
         }
 
         private static void WriteColorArrayProperty(SerializedProperty arrayProp, Color[] colors)
@@ -140,7 +228,6 @@ namespace RetroStylizedPostFX.Editor
                 return;
 
             so.Update();
-            EditorGUI.BeginChangeCheck();
 
             using (new EditorGUILayout.VerticalScope("HelpBox"))
             {
@@ -186,9 +273,9 @@ namespace RetroStylizedPostFX.Editor
                         Undo.RecordObject(ctrl, "Reset Retro Stylized PostFX Defaults");
                         ctrl.ResetToDefaults();
                         so.Update();
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(ctrl);
                         EditorUtility.SetDirty(ctrl);
-                        SceneView.RepaintAll();
-                        EditorApplication.QueuePlayerLoopUpdate();
+                        RetroPaletteSceneExtractor.RepaintPreviews();
                         return;
                     }
                 }
@@ -234,32 +321,19 @@ namespace RetroStylizedPostFX.Editor
                 EditorGUILayout.LabelField(
                     RetroStylizedPostFXLocalization.T("3. Retro Palette (Post-Pixelation)", "3. 复古色板 (像素化后)"),
                     EditorStyles.miniBoldLabel);
+                SerializedProperty presetProp = so.FindProperty("palettePreset");
+                DrawPresetGroup(presetProp, MultiColorTitle, RetroPalettePresets.MultiColorPresets);
+                DrawPresetGroup(presetProp, HardcoreTitle, RetroPalettePresets.HardcorePresets);
+                DrawCustomPaletteSection(so, ctrl, presetProp);
+
                 using (new EditorGUI.DisabledScope(!enablePaletteProp.boolValue))
                 {
-                    SerializedProperty presetProp = so.FindProperty("palettePreset");
-                    string[] labels = RetroStylizedPostFXLocalization.GetPresetLabels();
-                    int currentPresetIdx = Mathf.Clamp(presetProp.enumValueIndex, 0, labels.Length - 1);
-                    int nextPresetIdx = GUILayout.Toolbar(currentPresetIdx, labels, GUILayout.Height(22f));
-                    if (nextPresetIdx != currentPresetIdx)
-                        presetProp.enumValueIndex = nextPresetIdx;
-
-                    RetroPalettePreset activePreset = (RetroPalettePreset)nextPresetIdx;
-                    Color[] swatchColors = activePreset == RetroPalettePreset.Custom
-                        ? ctrl.customPalette
-                        : RetroPalettePresets.GetPresetColors(activePreset);
-                    DrawPaletteSwatchStrip(swatchColors);
-
                     EditorGUILayout.Slider(
                         so.FindProperty("ditherStrength"), 0f, 1f,
                         RetroStylizedPostFXLocalization.GC("Ordered Dither", "有序抖动强度", "Pixel-aligned Bayer 4x4 ordered dithering (0 = flat bands).", "像素对齐 Bayer 4x4 有序抖动（0 为纯平涂）"));
                     EditorGUILayout.Slider(
                         so.FindProperty("paletteStrength"), 0f, 1f,
                         RetroStylizedPostFXLocalization.GC("Palette Blend", "色板融合强度", "Blend factor toward quantized palette colors.", "向复古色板对齐的混合强度"));
-
-                    if (activePreset == RetroPalettePreset.Custom)
-                    {
-                        DrawCustomPaletteSection(so, ctrl);
-                    }
                 }
 
                 EditorGUILayout.Space(4f);
@@ -285,38 +359,23 @@ namespace RetroStylizedPostFX.Editor
                 }
             }
 
-            if (EditorGUI.EndChangeCheck())
-            {
-                so.ApplyModifiedProperties();
-                EditorUtility.SetDirty(ctrl);
-                SceneView.RepaintAll();
-                EditorApplication.QueuePlayerLoopUpdate();
-            }
+            if (so.ApplyModifiedProperties())
+                RetroPaletteSceneExtractor.RepaintPreviews();
         }
 
-        private static void DrawPaletteSwatchStrip(Color[] colors)
+        private static void DrawPaletteSwatchStrip(int count, Func<int, Color> getColor)
         {
-            Rect stripRect = GUILayoutUtility.GetRect(GUIContent.none, GUIStyle.none, GUILayout.Height(14f), GUILayout.ExpandWidth(true));
-            stripRect = EditorGUI.IndentedRect(stripRect);
-            EditorGUI.DrawRect(stripRect, new Color(0.12f, 0.12f, 0.12f, 1f));
-
-            if (colors == null || colors.Length == 0)
-                return;
-
-            int count = Mathf.Min(colors.Length, RetroPalettePresets.MaxColors);
-            float innerPad = 1f;
-            float availW = Mathf.Max(1f, stripRect.width - innerPad * 2f);
-            float cellW = availW / count;
-            float y = stripRect.y + innerPad;
-            float h = Mathf.Max(1f, stripRect.height - innerPad * 2f);
-
-            for (int i = 0; i < count; i++)
+            const int columns = 16;
+            for (int first = 0; first < count; first += columns)
             {
-                float x = stripRect.x + innerPad + i * cellW;
-                Rect r = new Rect(x, y, Mathf.Ceil(cellW), h);
-                Color c = colors[i];
-                c.a = 1f;
-                EditorGUI.DrawRect(r, c);
+                Rect row = EditorGUILayout.GetControlRect(false, 14f);
+                float step = row.width / columns;
+                for (int column = 0; column < columns && first + column < count; column++)
+                {
+                    Color color = getColor(first + column);
+                    color.a = 1f;
+                    EditorGUI.DrawRect(new Rect(row.x + column * step, row.y, Mathf.Max(1f, step - 1f), row.height), color);
+                }
             }
         }
     }

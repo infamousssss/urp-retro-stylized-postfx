@@ -104,9 +104,13 @@ Shader "Hidden/RetroStylizedPostFX/Outline"
                     if (!(skyC && skyA && skyB))
                     {
                         bool anySkyMismatch = (skyC != skyA) || (skyC != skyB);
+                        // Reciprocal eye depth is affine across a projected plane.
+                        float planeDepth = unity_OrthoParams.w > 0.5
+                            ? 0.5 * (dA + dB)
+                            : (2.0 * dA * dB) / max(dA + dB, 1e-5);
                         float metric = anySkyMismatch
                             ? 10.0
-                            : (abs(0.5 * (dA + dB) - dC) / (1.0 + dC * 0.035));
+                            : (abs(planeDepth - dC) / (1.0 + dC * 0.035));
                         maxDepthDiff = max(maxDepthDiff, metric);
                     }
 

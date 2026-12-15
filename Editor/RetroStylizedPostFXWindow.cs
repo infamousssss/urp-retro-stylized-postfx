@@ -85,9 +85,11 @@ namespace RetroStylizedPostFX.Editor
             if (m_SerializedController == null || m_SerializedController.targetObject != m_Controller)
                 m_SerializedController = new SerializedObject(m_Controller);
 
-            m_ScrollPos = EditorGUILayout.BeginScrollView(m_ScrollPos);
-            RetroStylizedPostFXControllerEditor.DrawUnifiedControlPanel(m_SerializedController, m_Controller, ref m_ShowAdvanced);
-            EditorGUILayout.EndScrollView();
+            using (var scroll = new EditorGUILayout.ScrollViewScope(m_ScrollPos))
+            {
+                m_ScrollPos = scroll.scrollPosition;
+                RetroStylizedPostFXControllerEditor.DrawUnifiedControlPanel(m_SerializedController, m_Controller, ref m_ShowAdvanced);
+            }
         }
     }
 }

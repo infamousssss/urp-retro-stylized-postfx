@@ -62,7 +62,7 @@ namespace RetroStylizedPostFX
         [Tooltip("Optional palette swatch texture (PNG/LUT) to extract custom colors from.")]
         public Texture2D customPaletteTexture;
 
-        [Tooltip("Custom palette colors used when Preset is Custom (up to 32 colors).")]
+        [Tooltip("Custom palette colors used when Preset is Custom (up to 64 colors).")]
         public Color[] customPalette = new[]
         {
             new Color(0.09f, 0.08f, 0.14f, 1f),

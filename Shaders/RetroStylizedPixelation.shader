@@ -4,6 +4,7 @@ Shader "Hidden/RetroStylizedPostFX/Pixelation"
     {
         _PixelSize ("Pixel Grain Size", Float) = 3.0
         _PreserveOutline ("Preserve Outline Strength", Float) = 0.65
+        _OutlineInk ("Outline Ink", Color) = (0.14, 0.11, 0.10, 1)
         _TargetTexelSize ("Target Texel Size", Vector) = (0, 0, 0, 0)
     }
 
@@ -28,12 +29,25 @@ Shader "Hidden/RetroStylizedPostFX/Pixelation"
             CBUFFER_START(UnityPerMaterial)
                 float _PixelSize;
                 float _PreserveOutline;
+                float4 _OutlineInk;
                 float4 _TargetTexelSize;
             CBUFFER_END
 
-            half Luminance709(half3 c)
+            float Luminance709(float3 c)
             {
-                return dot(c, half3(0.2126h, 0.7152h, 0.0722h));
+                return dot(c, float3(0.2126, 0.7152, 0.0722));
+            }
+
+            float InkCoverage(float3 color)
+            {
+                // A dark water or foam-transition sample is not automatically outline ink.
+                float3 ink = max(_OutlineInk.rgb, 0.0);
+                float luma = Luminance709(color);
+                float inkLuma = Luminance709(ink);
+                float3 difference = color - ink * luma / max(inkLuma, 0.001);
+                float hueError = length(difference) / max(luma, 0.01);
+                return (1.0 - smoothstep(0.35, 0.9, hueError))
+                    * (1.0 - smoothstep(inkLuma + 0.025, inkLuma + 0.10, luma));
             }
 
             half4 Frag(Varyings input) : SV_Target
@@ -57,28 +71,29 @@ Shader "Hidden/RetroStylizedPostFX/Pixelation"
                 float2 uv2 = clamp(cellCenterUV + float2(-subStep.x,  subStep.y), texel * 0.5, 1.0 - texel * 0.5);
                 float2 uv3 = clamp(cellCenterUV + float2( subStep.x,  subStep.y), texel * 0.5, 1.0 - texel * 0.5);
 
-                half3 c0 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv0).rgb;
-                half3 c1 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv1).rgb;
-                half3 c2 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv2).rgb;
-                half3 c3 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv3).rgb;
+                float3 c0 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv0).rgb;
+                float3 c1 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv1).rgb;
+                float3 c2 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv2).rgb;
+                float3 c3 = SAMPLE_TEXTURE2D_X(_BlitTexture, sampler_PointClamp, uv3).rgb;
 
-                half3 avgCol = (c0 + c1 + c2 + c3) * 0.25h;
-                half lAvg = Luminance709(avgCol);
+                float3 avgCol = (c0 + c1 + c2 + c3) * 0.25;
+                if (_PreserveOutline <= 0.001)
+                    return half4(avgCol, 1.0);
 
-                half3 darkCol = c0;
-                half lMin = Luminance709(c0);
+                float3 darkCol = c0;
+                float lMin = Luminance709(c0);
 
-                half l1 = Luminance709(c1);
+                float l1 = Luminance709(c1);
                 if (l1 < lMin) { lMin = l1; darkCol = c1; }
 
-                half l2 = Luminance709(c2);
+                float l2 = Luminance709(c2);
                 if (l2 < lMin) { lMin = l2; darkCol = c2; }
 
-                half l3 = Luminance709(c3);
+                float l3 = Luminance709(c3);
                 if (l3 < lMin) { lMin = l3; darkCol = c3; }
 
-                half contrast = saturate((lAvg - lMin) * 4.5h);
-                half3 finalCol = lerp(avgCol, darkCol, (half)_PreserveOutline * contrast);
+                float contrast = saturate((Luminance709(avgCol) - lMin) * 4.5);
+                float3 finalCol = lerp(avgCol, darkCol, _PreserveOutline * contrast * InkCoverage(darkCol));
                 return half4(finalCol, 1.0);
             }
             ENDHLSL

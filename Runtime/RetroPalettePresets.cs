@@ -8,65 +8,157 @@ namespace RetroStylizedPostFX
 {
     public enum RetroPalettePreset
     {
-        Fantasy = 0,          // Fantasy 16-bit RPG (SNES / GBA) / 奇幻物语
-        RetroSciFi = 1,       // Retro Sci-Fi (PC-98 / DOS Alien Cyber) / 复古科幻
-        CozyVintage = 2,      // Cozy Vintage (Warm Storybook / Film) / 怀旧暖阳
-        ClassicHandheld = 3,  // Classic Handheld 8-step Olive LCD (Game Boy) / 经典掌机
-        Custom = 4            // User-defined custom palette / 自定义色板
+        Fantasy = 0,
+        RetroSciFi = 1,
+        CozyVintage = 2,
+        ClassicHandheld = 3,
+        Custom = 4,
+        HardcoreFantasy = 5,
+        HardcoreVintage = 6
     }
 
     public static class RetroPalettePresets
     {
-        public const int MaxColors = 32;
+        public const int MaxColors = 64;
 
-        private static readonly string[] FantasyHex =
+        public static IReadOnlyList<RetroPalettePreset> MultiColorPresets { get; } = Array.AsReadOnly(new[]
         {
-            "#181425", "#262B44", "#3A283A", "#4B3028", "#6E3F2C", "#8F563B", "#B57449", "#D49664",
-            "#C79B58", "#E5BE74", "#F5DBA0", "#FFF4D2", "#1E4D38", "#2E6F40", "#4B963B", "#78BA3E",
-            "#A8D84E", "#D7EB72", "#A65E24", "#D18A2E", "#F0B943", "#4E4A52", "#78747A", "#A5A2A6",
-            "#CFD0D4", "#8B9BB4", "#B8C7D9", "#DCE6EE", "#EEF7FA", "#FFFFFF"
-        };
+            RetroPalettePreset.Fantasy,
+            RetroPalettePreset.CozyVintage,
+            RetroPalettePreset.RetroSciFi
+        });
 
-        private static readonly string[] RetroSciFiHex =
+        public static IReadOnlyList<RetroPalettePreset> HardcorePresets { get; } = Array.AsReadOnly(new[]
         {
-            "#0B0D1C", "#161B33", "#22254A", "#2E204A", "#482D66", "#6B3C7A", "#964E8A", "#C46A9A",
-            "#E699B8", "#0D3845", "#145B66", "#1C8585", "#2EB8A0", "#5CE0B8", "#9EF5C8", "#D4FFE4",
-            "#D9B66C", "#F5DC93", "#2A364F", "#425675", "#647D9E", "#7E7B9E", "#8FAAC7", "#A5A6C7",
-            "#BED6EB", "#C8CEE3", "#DCEEF8", "#EBF7FF", "#FFFFFF"
-        };
+            RetroPalettePreset.HardcoreFantasy,
+            RetroPalettePreset.HardcoreVintage,
+            RetroPalettePreset.ClassicHandheld
+        });
 
-        private static readonly string[] CozyVintageHex =
+        public static int GetPresetColorCount(RetroPalettePreset preset) => GetPresetColors(preset).Length;
+
+        private static readonly Color[] FantasyColors = ParseHexList(new[]
         {
-            "#241D1B", "#3B2E2A", "#523E35", "#6B5041", "#85614A", "#A3795B", "#BF9470", "#D6B28B",
-            "#C9AD82", "#DEC79E", "#E3CCA0", "#EDE0C2", "#F7F1E1", "#3D4F35", "#566B43", "#748A52",
-            "#95A864", "#9EB36B", "#D3DB9A", "#9E663B", "#BF844B", "#D9A762", "#7D7872", "#A19C94",
-            "#C2BEB6", "#D9D6CE", "#EAE7DF"
-        };
+            // Indigo shadows
+            "#22213B", "#303052", "#464363", "#5D5874",
+            // Water and waterfalls
+            "#21527D", "#246B9A", "#2588B2", "#32A7C9", "#46BED8", "#69D7E9", "#9CECF4",
+            // Glacier, snow and foam
+            "#6DA4C8", "#9ACDE6", "#CDE9F5", "#FFFFFF",
+            // Spring foliage
+            "#34704C", "#4A905B", "#69AE60", "#8AC665", "#A8DC79", "#C8EB96",
+            // Summer foliage
+            "#234F38", "#36723E", "#508E36", "#6BA432", "#86B83A", "#A5CD4A",
+            // Dry meadow and autumn leaves
+            "#6D702E", "#929237", "#B1AA4A", "#C9B951", "#996A2D", "#BA822F", "#D49F37", "#E8B753",
+            // Blossom, berries and maple
+            "#8C3657", "#B84B70", "#D86B92", "#EC92B3", "#FFC4D8", "#FFE0E9", "#963F32", "#BE5031",
+            "#DB6A38", "#F38F52",
+            // Cool and warm stone
+            "#4E596C", "#6B788B", "#8996A4", "#AAB6C0", "#CCD0CD", "#77665E", "#A18C7B", "#C2AC96",
+            // Dirt, wood and sand
+            "#493128", "#664630", "#82563A", "#9E6A45", "#B68154", "#CE9A65", "#E0B87D", "#EDCF92",
+            "#F5E0AF", "#FFF0CD", "#785748",
+        });
 
-        private static readonly string[] ClassicHandheldHex =
+        private static readonly Color[] RetroSciFiColors = ParseHexList(new[]
         {
-            "#0F2117", "#1E3D26", "#2F5B33", "#467A3F", "#649A4B", "#87B95D", "#B0D47C", "#D7EBAD"
-        };
+            // Indigo and steel
+            "#131729", "#1E2942", "#2E4064", "#415879", "#587495", "#7490AE", "#96ADC6", "#B9C9DB",
+            "#D6E3EE", "#FFFFFF",
+            // Blue and aqua water
+            "#154C74", "#196896", "#2086AD", "#24AAC4", "#3BCAD9", "#70E5ED", "#A7F6F7",
+            // Phosphor foliage
+            "#204939", "#306247", "#408351", "#59A35B", "#7FC36F", "#A5D984", "#C4EA9C",
+            // Violet and magenta
+            "#38294D", "#55335F", "#754274", "#975585", "#BA6E9F", "#DE8FBA", "#F4B9D2",
+            // Brass, signal lights and hot accents
+            "#593A3B", "#794D42", "#9C633E", "#BD8246", "#DAA356", "#EDC36E", "#F6DD98", "#9A404E",
+            "#C6535D", "#EC786D",
+            // Ceramic and alloy
+            "#4E4F60", "#6C6874", "#8F8180", "#AC9C91", "#C7B8A7", "#E8D9C0", "#F8EEE5",
+        });
 
-        private static Color[] s_FantasyColors;
-        private static Color[] s_RetroSciFiColors;
-        private static Color[] s_CozyVintageColors;
-        private static Color[] s_ClassicHandheldColors;
+        private static readonly Color[] CozyVintageColors = ParseHexList(new[]
+        {
+            // Cool tinted shadows
+            "#292836", "#403A49", "#554858", "#6C5862",
+            // Verdigris water
+            "#2C596F", "#37778C", "#4292A5", "#56ADBA", "#7CC9CE", "#A7DFDF",
+            // Ice, snow and foam
+            "#7D9EB5", "#A4C0CD", "#CDDDE1", "#F2F2E9", "#FFFFFF",
+            // Foliage
+            "#354A39", "#486345", "#5C7C4F", "#759657", "#93AF65", "#B4C780", "#CCD79E",
+            // Dry grass and ochre
+            "#69663C", "#868047", "#A49A53", "#C0AA5D", "#D1B16C", "#E1C184",
+            // Maple, berry and blossom
+            "#864130", "#A9553B", "#C66D48", "#D98B5D", "#8E4457", "#AC5A71", "#C97A8A", "#E29DA8",
+            "#F3BCC2", "#FADAE0",
+            // Stone and tile
+            "#57515A", "#726A6B", "#8B817B", "#A79B8E", "#C3B6A7", "#DDD0BD", "#687986", "#8897A1",
+            // Earth, wood and sand
+            "#49352E", "#624637", "#79543E", "#90674B", "#A98159", "#C3986C", "#D6AD81", "#E5C69A",
+            "#F0D6AE", "#F9E9CB",
+        });
+
+        private static readonly Color[] ClassicHandheldColors = ParseHexList(new[]
+        {
+            // Classic olive LCD
+            "#0F2117", "#1E3D26", "#2F5B33", "#467A3F", "#649A4B", "#87B95D", "#B0D47C", "#D7EBAD",
+        });
+
+        private static readonly Color[] HardcoreFantasyColors = ParseHexList(new[]
+        {
+            // Indigo and slate
+            "#25243E", "#464661", "#677B91", "#9AADB9",
+            // Water and waterfalls
+            "#205A85", "#237FA9", "#36ADCB", "#76DBEA",
+            // Glacier, snow and foam
+            "#80BDD9", "#C3E4F1", "#FFFFFF",
+            // Foliage
+            "#27533A", "#38744A", "#55963C", "#80B648", "#AFD677", "#767B36", "#ABA345",
+            // Maple, berry and blossom
+            "#943E52", "#C45F83", "#FFC2D6", "#A84A31", "#DB713F", "#EDB64F",
+            // Earth, stone, wood and sand
+            "#533829", "#795039", "#A16D44", "#C18F59", "#DCAB73", "#EFCF93", "#F8E6B9", "#9D8673",
+        });
+
+        private static readonly Color[] HardcoreVintageColors = ParseHexList(new[]
+        {
+            // Cool shadows and stone
+            "#302B39", "#514652", "#776C70", "#9E9694", "#C6BDB0",
+            // Verdigris water
+            "#305D75", "#3C869A", "#56ADB9", "#89D1D5",
+            // Glacier, snow and foam
+            "#8BAABC", "#BFD1D9", "#FFFFFF",
+            // Foliage
+            "#394F3C", "#56734B", "#7B9C59", "#A4BC70", "#C9D19A", "#878047",
+            // Maple, berry and blossom
+            "#8D4554", "#BC6A75", "#F2B8BE", "#A1553B", "#CD7952", "#DCB26B",
+            // Earth, wood and sand
+            "#4F3A31", "#704E3D", "#946A4D", "#B88D62", "#D2A87E", "#E9CA9C", "#F5E4C6", "#D9CCB9",
+        });
+
+        public static Color[] CreateStarterPalette()
+        {
+            return ParseHexList(new[]
+            {
+                "#303052", "#82563A", "#E0B87D", "#508E36", "#8AC665",
+                "#246B9A", "#32A7C9", "#69D7E9", "#F8B5CB", "#FFFFFF"
+            });
+        }
 
         public static Color[] GetPresetColors(RetroPalettePreset preset)
         {
             switch (preset)
             {
-                case RetroPalettePreset.Fantasy:
-                    return s_FantasyColors ??= ParseHexList(FantasyHex);
-                case RetroPalettePreset.RetroSciFi:
-                    return s_RetroSciFiColors ??= ParseHexList(RetroSciFiHex);
-                case RetroPalettePreset.CozyVintage:
-                    return s_CozyVintageColors ??= ParseHexList(CozyVintageHex);
-                case RetroPalettePreset.ClassicHandheld:
-                    return s_ClassicHandheldColors ??= ParseHexList(ClassicHandheldHex);
-                default:
-                    return Array.Empty<Color>();
+                case RetroPalettePreset.Fantasy: return FantasyColors;
+                case RetroPalettePreset.RetroSciFi: return RetroSciFiColors;
+                case RetroPalettePreset.CozyVintage: return CozyVintageColors;
+                case RetroPalettePreset.ClassicHandheld: return ClassicHandheldColors;
+                case RetroPalettePreset.HardcoreFantasy: return HardcoreFantasyColors;
+                case RetroPalettePreset.HardcoreVintage: return HardcoreVintageColors;
+                default: return Array.Empty<Color>();
             }
         }
 
@@ -76,25 +168,20 @@ namespace RetroStylizedPostFX
             Vector4[] linearOut,
             Vector4[] oklabOut)
         {
-            Color[] source = preset == RetroPalettePreset.Custom
-                ? customColors
-                : GetPresetColors(preset);
-
-            if (source == null || source.Length == 0)
-                return 0;
-
-            int count = Mathf.Min(source.Length, MaxColors);
+            Color[] source = preset == RetroPalettePreset.Custom ? customColors : GetPresetColors(preset);
+            int capacity = Mathf.Min(MaxColors, Mathf.Min(linearOut.Length, oklabOut.Length));
+            int count = Mathf.Min(source?.Length ?? 0, capacity);
             for (int i = 0; i < count; i++)
             {
-                Color lin = source[i].linear;
-                linearOut[i] = new Vector4(lin.r, lin.g, lin.b, 1f);
-                oklabOut[i] = LinearRGBToOklab(lin.r, lin.g, lin.b);
+                Color color = source[i];
+                Color linear = new Color(Mathf.Clamp01(color.r), Mathf.Clamp01(color.g), Mathf.Clamp01(color.b)).linear;
+                linearOut[i] = new Vector4(linear.r, linear.g, linear.b, 1f);
+                Vector4 lab = LinearRGBToOklab(linear.r, linear.g, linear.b);
+                lab.w = Mathf.Sqrt(lab.y * lab.y + lab.z * lab.z);
+                oklabOut[i] = lab;
             }
-            for (int i = count; i < MaxColors; i++)
-            {
-                linearOut[i] = Vector4.zero;
-                oklabOut[i] = Vector4.zero;
-            }
+            Array.Clear(linearOut, count, capacity - count);
+            Array.Clear(oklabOut, count, capacity - count);
             return count;
         }
 
@@ -232,7 +319,7 @@ namespace RetroStylizedPostFX
 
         private static Color[] ParseHexList(string[] hexList)
         {
-            Color[] result = new Color[hexList.Length];
+            var result = new Color[hexList.Length];
             for (int i = 0; i < hexList.Length; i++)
             {
                 if (!ColorUtility.TryParseHtmlString(hexList[i], out result[i]))
@@ -241,30 +328,37 @@ namespace RetroStylizedPostFX
             return result;
         }
 
-        private static float SafeCbrt(float x)
-        {
-            return x >= 0f ? Mathf.Pow(Mathf.Max(x, 1e-7f), 1f / 3f) : -Mathf.Pow(Mathf.Max(-x, 1e-7f), 1f / 3f);
-        }
-
-        private static Vector4 LinearRGBToOklab(float r, float g, float b)
+        // Keep the matrices and input clamp identical to RetroStylizedPalette.shader.
+        public static Vector4 LinearRGBToOklab(float r, float g, float b)
         {
             r = Mathf.Max(r, 0f);
             g = Mathf.Max(g, 0f);
             b = Mathf.Max(b, 0f);
 
-            float l = 0.4122214708f * r + 0.5363325363f * g + 0.0514459929f * b;
-            float m = 0.2119034982f * r + 0.6806995451f * g + 0.1073969566f * b;
-            float s = 0.0883024619f * r + 0.2817188376f * g + 0.6299787005f * b;
-
-            float l_ = SafeCbrt(l);
-            float m_ = SafeCbrt(m);
-            float s_ = SafeCbrt(s);
+            float l = Mathf.Pow(0.4122214708f * r + 0.5363325363f * g + 0.0514459929f * b, 1f / 3f);
+            float m = Mathf.Pow(0.2119034982f * r + 0.6806995451f * g + 0.1073969566f * b, 1f / 3f);
+            float s = Mathf.Pow(0.0883024619f * r + 0.2817188376f * g + 0.6299787005f * b, 1f / 3f);
 
             return new Vector4(
-                0.2104542553f * l_ + 0.7936177850f * m_ - 0.0040720468f * s_,
-                1.9779984951f * l_ - 2.4285922050f * m_ + 0.4505937099f * s_,
-                0.0259040371f * l_ + 0.7827717662f * m_ - 0.8086757660f * s_,
+                0.2104542553f * l + 0.7936177850f * m - 0.0040720468f * s,
+                1.9779984951f * l - 2.4285922050f * m + 0.4505937099f * s,
+                0.0259040371f * l + 0.7827717662f * m - 0.8086757660f * s,
                 0f);
+        }
+
+        public static Color OklabToLinearRGB(Vector3 lab)
+        {
+            float l = lab.x + 0.3963377774f * lab.y + 0.2158037573f * lab.z;
+            float m = lab.x - 0.1055613458f * lab.y - 0.0638541728f * lab.z;
+            float s = lab.x - 0.0894841775f * lab.y - 1.2914855480f * lab.z;
+            l = l * l * l;
+            m = m * m * m;
+            s = s * s * s;
+
+            return new Color(
+                 4.0767416621f * l - 3.3077115913f * m + 0.2309699292f * s,
+                -1.2684380046f * l + 2.6097574011f * m - 0.3413193965f * s,
+                -0.0041960863f * l - 0.7034186147f * m + 1.7076147010f * s);
         }
     }
 }

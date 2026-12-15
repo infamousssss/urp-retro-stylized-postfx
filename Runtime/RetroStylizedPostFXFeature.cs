@@ -18,6 +18,8 @@ namespace RetroStylizedPostFX
         public const string PixelationShaderName = "Hidden/RetroStylizedPostFX/Pixelation";
         public const string PaletteShaderName = "Hidden/RetroStylizedPostFX/RetroPalette";
 
+        public static bool BypassForCapture { get; set; }
+
         [Serializable]
         public class Settings
         {
@@ -103,6 +105,9 @@ namespace RetroStylizedPostFX
 
         public override void AddRenderPasses(ScriptableRenderer renderer, ref RenderingData renderingData)
         {
+            if (BypassForCapture)
+                return;
+
             CameraType camType = renderingData.cameraData.cameraType;
             if (camType != CameraType.Game && camType != CameraType.SceneView)
                 return;
@@ -130,6 +135,8 @@ namespace RetroStylizedPostFX
 
             if (runPixel || runPalette)
             {
+                if (!runOutline)
+                    resolved.preserveOutlineInPixelation = 0f;
                 m_PixelPalettePass.Setup(m_PixelMat, m_PaletteMat, resolved, runPixel, runPalette);
                 renderer.EnqueuePass(m_PixelPalettePass);
             }
@@ -323,10 +330,12 @@ namespace RetroStylizedPostFX
         private sealed class PixelAndPalettePass : ScriptableRenderPass
         {
             private static readonly int PixelSizeId = Shader.PropertyToID("_PixelSize");
+            private static readonly int OutlineInkId = Shader.PropertyToID("_OutlineInk");
             private static readonly int PreserveOutlineId = Shader.PropertyToID("_PreserveOutline");
             private static readonly int TargetTexelSizeId = Shader.PropertyToID("_TargetTexelSize");
             private static readonly int PaletteCountId = Shader.PropertyToID("_PaletteCount");
             private static readonly int PaletteStrengthId = Shader.PropertyToID("_PaletteStrength");
+            private static readonly int ProtectHueId = Shader.PropertyToID("_ProtectHue");
             private static readonly int DitherStrengthId = Shader.PropertyToID("_DitherStrength");
             private static readonly int PaletteLinearId = Shader.PropertyToID("_PaletteLinear");
             private static readonly int PaletteOklabId = Shader.PropertyToID("_PaletteOklab");
@@ -399,6 +408,7 @@ namespace RetroStylizedPostFX
                 {
                     m_PixelMat.SetFloat(PixelSizeId, m_Params.pixelSize);
                     m_PixelMat.SetFloat(PreserveOutlineId, m_Params.preserveOutlineInPixelation);
+                    m_PixelMat.SetColor(OutlineInkId, m_Params.outlineColor);
                     m_PixelMat.SetVector(TargetTexelSizeId, targetTexelSize);
                 }
 
@@ -407,6 +417,7 @@ namespace RetroStylizedPostFX
                     m_PaletteMat.SetFloat(PaletteCountId, paletteCount);
                     m_PaletteMat.SetFloat(PaletteStrengthId, m_Params.paletteStrength);
                     m_PaletteMat.SetFloat(DitherStrengthId, m_Params.ditherStrength);
+                    m_PaletteMat.SetFloat(ProtectHueId, m_Params.palettePreset == RetroPalettePreset.ClassicHandheld ? 0f : 1f);
                     m_PaletteMat.SetFloat(PixelSizeId, m_RunPixel ? m_Params.pixelSize : 1f);
                     m_PaletteMat.SetVector(TargetTexelSizeId, targetTexelSize);
                     m_PaletteMat.SetVectorArray(PaletteLinearId, m_PaletteLinear);

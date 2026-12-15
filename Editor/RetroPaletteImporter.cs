@@ -6,7 +6,7 @@ using UnityEngine;
 namespace RetroStylizedPostFX.Editor
 {
     /// <summary>
-    /// Editor helpers to extract up to 32 retro palette colors from any Texture2D
+    /// Editor helpers to extract up to <see cref="RetroPalettePresets.MaxColors"/> retro palette colors from any Texture2D
     /// (even without Read/Write Enabled) or import .hex, .gpl, .pal, and image files.
     /// </summary>
     public static class RetroPaletteImporter

@@ -23,13 +23,18 @@ Every stage can be toggled independently, and core parameters such as **Outline 
 | :---: | :---: | :---: |
 | ![Original](Documentation~/images/stage_0_original.png) | ![Outline Only](Documentation~/images/stage_1_outline.png) | ![Outline + Pixelation](Documentation~/images/stage_2_outline_pixel.png) |
 
-### Stage 3: Retro Palette Presets (After Pixelation)
+### Stage 3: Retro Palette Presets (After Pixelation, Up to 64 Colors)
 
-| Fantasy (30 Colors) | Retro Sci-Fi (29 Colors) |
+Built-in presets are organized into **Multi-Color Retro (48–64 colors)** for wide-gamut fidelity and **Hardcore Retro (8–32 colors)** for classic limited-color consoles, plus **1-Click Scene Palette Extraction** and **Custom Palettes (up to 64 colors)**:
+
+- **Multi-Color Retro**: `Fantasy (64)` · `Cozy Vintage (56)` · `Retro Sci-Fi (48)`
+- **Hardcore Retro**: `Hardcore Fantasy (32)` · `Hardcore Vintage (32)` · `Classic Handheld (8)`
+
+| Fantasy | Retro Sci-Fi |
 | :---: | :---: |
 | ![Fantasy](Documentation~/images/preset_fantasy.png) | ![RetroSciFi](Documentation~/images/preset_retroscifi.png) |
 
-| Cozy Vintage (27 Colors) | Classic Handheld (8 Colors) |
+| Cozy Vintage | Classic Handheld (8 Colors) |
 | :---: | :---: |
 | ![CozyVintage](Documentation~/images/preset_cozyvintage.png) | ![ClassicHandheld](Documentation~/images/preset_handheld.png) |
 
@@ -53,20 +58,21 @@ All switches and numeric parameters live in one unified panel on `RetroStylizedP
 | **Outline** | `Depth Sensitivity` / `Normal Sensitivity` | `0–5` / `0–3` | Fine-tune outer silhouettes vs. interior creases |
 | **Pixelation** | `Grain Size` (`pixelSize`) | `1 – 16` | Screen-space pixel grid size (`1` = native resolution) |
 | **Pixelation** | `Preserve Outline` | `0.0 – 1.0` | Keeps dark outlines intact at coarse grain sizes |
-| **Retro Palette** | `Preset` | `5 Options` | `Fantasy`, `RetroSciFi`, `CozyVintage`, `ClassicHandheld`, `Custom` |
+| **Retro Palette** | `Preset` | `7 Options (2 Tiers + Custom)` | Multi-Color (`Fantasy 64`, `CozyVintage 56`, `RetroSciFi 48`), Hardcore (`HardcoreFantasy 32`, `HardcoreVintage 32`, `ClassicHandheld 8`), or `Custom` |
 | **Retro Palette** | `Ordered Dither` | `0.0 – 1.0` | Pixel-aligned Bayer 4×4 dithering (`0` = flat bands) |
 | **Retro Palette** | `Palette Blend` | `0.0 – 1.0` | Blend strength toward quantized palette colors |
 | **Preview** | `Apply in Scene View` | `bool` | Toggle live effect preview in the Scene View viewport |
 
-### Custom Palette Upload & Import
+### Custom Palette, 1-Click Scene Extraction & Lospec Import
 
-Switch `Preset` to **Custom** in the Control Panel to supply your own palette (up to **32 colors**):
+Switch `Preset` to **Custom** in the Control Panel (or extract directly from your live view) to supply up to **64 colors**, editable per swatch in an 8-column Undo-enabled grid:
 
-1. **Texture Upload (`Palette Texture`)**: Drop any `.png` / `.jpg` palette strip or `Texture2D` (works even without *Read/Write Enabled* checked) to extract colors automatically.
-2. **File Import (`Import File`)**: Import Lospec `.hex`, GIMP / Aseprite `.gpl`, JASC-PAL `.pal`, or `.png`/`.jpg` swatch files from disk.
-3. **Clone Built-in Preset (`Copy Preset...`)**: Copy any of the 4 built-in presets into `Custom Colors` as a starting point.
+1. **1-Click Extract from Current View (`8 / 16 / 32 / 48 / 64` colors)**: Temporarily bypasses PostFX cleanly (no asset dirtying), captures the active Scene View or Main Camera, and runs hue/chroma-weighted Oklab k-means++ clustering to preserve small vibrant accents (water, foliage, flowers).
+2. **Texture Upload (`Palette Texture`)**: Drop any `.png` / `.jpg` palette strip or `Texture2D` (works even without *Read/Write Enabled* checked) to extract colors automatically.
+3. **File Import (`Import File`)**: Import Lospec `.hex`, GIMP / Aseprite `.gpl`, JASC-PAL `.pal`, or `.png`/`.jpg` swatch files from disk.
+4. **Clone Built-in Preset (`Copy Preset...`)**: Copy any of the 6 built-in presets into `Custom Colors` as a starting point.
 
-> **32-Color Limit Behavior**: Text palettes (`.hex`, `.gpl`, `.pal`) deduplicate colors in order and keep the first **32** distinct colors. Image / `Texture2D` imports collect unique opaque colors and **uniformly sample down to 32 colors** when an image exceeds 32 distinct colors.
+> **64-Color Limit Behavior**: Text palettes (`.hex`, `.gpl`, `.pal`) deduplicate colors in order and keep the first **64** distinct colors. Image / `Texture2D` imports collect unique opaque colors and **uniformly sample down to 64 colors** when an image exceeds 64 distinct colors.
 
 ### Requirements & Installation
 
@@ -96,7 +102,7 @@ Or add directly to `Packages/manifest.json`:
 
 - **Rendering Path**: Built for URP 17+ Forward / Forward+ Render Graph (`Depth | Normal` input at `BeforeRenderingPostProcessing`, color blit at `AfterRenderingPostProcessing`). Deferred rendering has not been formally benchmarked.
 - **MSAA**: Intermediate post-FX passes use `MSAASamples.None`; `OutlinePass` reads URP's resolved camera Depth/Normals buffers.
-- **Zero Per-Frame Allocations**: Palette buffers (`32` entries) are pre-allocated on the Renderer Feature, with 3 lightweight fullscreen passes per frame.
+- **Zero Per-Frame Allocations**: Palette buffers (`64` entries) are pre-allocated on the Renderer Feature, with 3 lightweight fullscreen passes per frame.
 - **Custom Shaders**: Ensure custom surface or foliage shaders include URP `DepthOnly` and `DepthNormals` passes so their silhouettes receive clean outlines and occlude background edges properly.
 
 ---
@@ -120,13 +126,18 @@ Or add directly to `Packages/manifest.json`:
 | :---: | :---: | :---: |
 | ![原始画面](Documentation~/images/stage_0_original.png) | ![仅描边](Documentation~/images/stage_1_outline.png) | ![描边加像素化](Documentation~/images/stage_2_outline_pixel.png) |
 
-### 阶段 3：复古色板预设对比（在像素化之后执行）
+### 阶段 3：复古色板预设对比（在像素化之后执行，最高 64 色）
 
-| 奇幻物语（Fantasy · 30 色） | 复古科幻（Retro Sci-Fi · 29 色） |
+内置色板划分为 **多色复古（保真 · 48~64 色）** 与 **硬核复古（限色 · 8~32 色）** 双档，并支持 **一键从当前画面提取色板** 与 **自定义色板（最多 64 色）**：
+
+- **多色复古**：`四季奇幻 (64 色)` · `怀旧暖阳 (56 色)` · `复古科幻 (48 色)`
+- **硬核复古**：`硬核奇幻 (32 色)` · `硬核暖阳 (32 色)` · `经典掌机 (8 色)`
+
+| 奇幻物语（Fantasy） | 复古科幻（Retro Sci-Fi） |
 | :---: | :---: |
 | ![奇幻物语](Documentation~/images/preset_fantasy.png) | ![复古科幻](Documentation~/images/preset_retroscifi.png) |
 
-| 怀旧暖阳（Cozy Vintage · 27 色） | 经典掌机（Classic Handheld · 8 色） |
+| 怀旧暖阳（Cozy Vintage） | 经典掌机（Classic Handheld · 8 色） |
 | :---: | :---: |
 | ![怀旧暖阳](Documentation~/images/preset_cozyvintage.png) | ![经典掌机](Documentation~/images/preset_handheld.png) |
 
@@ -150,20 +161,21 @@ Or add directly to `Packages/manifest.json`:
 | **描边** | `深度敏感度` / `法线敏感度` | `0–5` / `0–3` | 分别微调外轮廓边缘与模型内部折角线 |
 | **像素化** | `像素颗粒大小 (Grain Size)` | `1 – 16` | 实时调节屏幕像素块网格尺寸（`1` 表示原生分辨率） |
 | **像素化** | `描边保留强度 (Preserve Outline)` | `0.0 – 1.0` | 在较大像素颗粒下保持深色描边清晰不断裂 |
-| **复古色板** | `色板预设 (Preset)` | `5 种选项` | 内置 4 套风格预设 + `Custom` 自定义色板 |
+| **复古色板** | `色板预设 (Preset)` | `7 种选项（双档 + 自定义）` | 多色复古（64/56/48 色）、硬核复古（32/32/8 色）与 `Custom` 自定义色板 |
 | **复古色板** | `有序抖动强度 (Ordered Dither)` | `0.0 – 1.0` | 默认开启像素对齐 Bayer 4×4 有序抖动，`0` 为纯平涂过渡 |
 | **复古色板** | `色板融合强度 (Palette Blend)` | `0.0 – 1.0` | 控制画面向近似复古色板靠拢的混合比例 |
 | **预览设置** | `在 Scene 视图预览` | `开关` | 控制是否在编辑器 Scene 视图同步预览后处理效果 |
 
-### 自定义上传色板功能
+### 一键画面提取与自定义色板（上限 64 色）
 
-在复古色板栏目中选择 **自定义 (`Custom`)** 后，可通过以下三种方式上传或生成色板（上限 **32 色**）：
+在复古色板栏目中可随时使用 **一键提取** 或切换至 **自定义 (`Custom`)**，支持在 8 列色块网格中逐格微调、增删与重置（完整支持 `Undo` 撤销）：
 
-1. **拖拽贴图上传（`色板贴图上传`）**：直接将任意 `.png` / `.jpg` 色板条或 `Texture2D` 拖入槽位（无需在导入设置中勾选 *Read/Write Enabled*），插件会自动提取颜色写入自定义色板列表。
-2. **从本地导入色板文件（`导入色板文件`）**：点击 **`导入色板文件 (.hex/.gpl/.pal/.png)`**，直接选择 Lospec `.hex`、GIMP / Aseprite `.gpl`、JASC `.pal` 或任意 `.png`/`.jpg` 色板图文件。
-3. **从内置预设复制微调（`从预设复制...`）**：一键将内置的 4 套预设之一复制到自定义列表中继续增删修改。
+1. **一键从当前画面提取复古色板（`8 / 16 / 32 / 48 / 64` 色）**：零外部依赖，捕获时临时旁路滤镜（不污染资产），使用色相/彩度加权 Oklab k-means++ 聚类保留水面与花草等鲜艳细节并自动排序写入自定义色板。
+2. **拖拽贴图上传（`色板贴图上传`）**：直接将任意 `.png` / `.jpg` 色板条或 `Texture2D` 拖入槽位（无需勾选 *Read/Write Enabled*），插件会自动提取颜色写入自定义色板列表。
+3. **从本地导入色板文件（`导入色板文件`）**：点击 **`导入色板文件 (.hex/.gpl/.pal/.png)`**，直接选择 Lospec `.hex`、GIMP / Aseprite `.gpl`、JASC `.pal` 或任意 `.png`/`.jpg` 色板图文件。
+4. **从内置预设复制微调（`从预设复制...`）**：一键将内置的 6 套预设之一复制到自定义列表中继续增删修改。
 
-> **超过 32 色时的处理逻辑**：导入 `.hex`、`.gpl`、`.pal` 文本色板时，会按顺序去重并截取前 **32** 种颜色；导入 `.png`/`.jpg` 图片或拖拽 `Texture2D` 时，若提取出的不透明唯一颜色超过 32 种，会自动**均匀采样缩减至 32 色**。
+> **超过 64 色时的处理逻辑**：导入 `.hex`、`.gpl`、`.pal` 文本色板时，会按顺序去重并截取前 **64** 种颜色；导入 `.png`/`.jpg` 图片或拖拽 `Texture2D` 时，若提取出的不透明唯一颜色超过 64 种，会自动**均匀采样缩减至 64 色**。
 
 ### 环境要求与安装
 
@@ -193,7 +205,7 @@ https://github.com/infamousssss/urp-retro-stylized-postfx.git
 
 - **渲染路径**：面向 URP 17+ Forward / Forward+ Render Graph 设计（`BeforeRenderingPostProcessing` 声明 `Depth | Normal` 输入，`AfterRenderingPostProcessing` 执行像素化与色板量化）；Deferred 延迟渲染路径暂未做系统基准测试。
 - **MSAA 行为**：后处理中间纹理使用 `MSAASamples.None`，`OutlinePass` 读取 URP 解析后的相机深度与法线缓冲。
-- **零每帧 GC 分配**：色板缓冲（`32` 色数组）在 Renderer Feature 中预分配，每帧仅执行 3 个轻量全屏 Pass。
+- **零每帧 GC 分配**：色板缓冲（`64` 色数组）在 Renderer Feature 中预分配，每帧仅执行 3 个轻量全屏 Pass。
 - **自定义 Shader 提示**：如果场景中有自定义的植被或地形 Shader，请确保包含 `DepthOnly` 与 `DepthNormals` Pass，以便描边正确包络其轮廓并遮挡背景线条。
 
 ---
@@ -204,6 +216,7 @@ https://github.com/infamousssss/urp-retro-stylized-postfx.git
 urp-retro-stylized-postfx/
 ├── package.json
 ├── README.md
+├── FEATURES_ARCHIVE.md
 ├── LICENSE
 ├── Runtime/
 │   ├── RetroStylizedPostFX.Runtime.asmdef
@@ -213,6 +226,7 @@ urp-retro-stylized-postfx/
 ├── Editor/
 │   ├── RetroStylizedPostFX.Editor.asmdef
 │   ├── RetroPaletteImporter.cs
+│   ├── RetroPaletteSceneExtractor.cs
 │   ├── RetroStylizedPostFXControllerEditor.cs
 │   ├── RetroStylizedPostFXLocalization.cs
 │   ├── RetroStylizedPostFXSetup.cs
