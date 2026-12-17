@@ -9,6 +9,7 @@ namespace RetroStylizedPostFX.Editor
         private SerializedObject m_SerializedController;
         private Vector2 m_ScrollPos;
         private bool m_ShowAdvanced;
+        private bool m_PlayModeCallbackSubscribed;
 
         [MenuItem("Tools/Retro Stylized PostFX/Control Panel")]
         public static void ShowWindow()
@@ -20,7 +21,32 @@ namespace RetroStylizedPostFX.Editor
 
         private void OnEnable()
         {
+            if (!m_PlayModeCallbackSubscribed)
+            {
+                EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+                m_PlayModeCallbackSubscribed = true;
+            }
             RefreshTarget();
+        }
+
+        private void OnDisable()
+        {
+            if (m_PlayModeCallbackSubscribed)
+            {
+                EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+                m_PlayModeCallbackSubscribed = false;
+            }
+        }
+
+        private void OnPlayModeStateChanged(PlayModeStateChange state)
+        {
+            if (state == PlayModeStateChange.EnteredPlayMode || state == PlayModeStateChange.EnteredEditMode)
+            {
+                m_Controller = null;
+                m_SerializedController = null;
+                RefreshTarget();
+                Repaint();
+            }
         }
 
         private void OnHierarchyChange()
@@ -32,14 +58,22 @@ namespace RetroStylizedPostFX.Editor
         private void RefreshTarget()
         {
             RetroStylizedPostFXController found = Object.FindAnyObjectByType<RetroStylizedPostFXController>();
-            if (found != m_Controller)
+            if (found == null)
+            {
+                bool hadTarget = !ReferenceEquals(m_Controller, null) || m_SerializedController != null;
+                m_Controller = null;
+                m_SerializedController = null;
+                if (hadTarget)
+                    Repaint();
+                return;
+            }
+
+            bool targetChanged = !ReferenceEquals(m_Controller, found);
+            if (targetChanged || m_SerializedController == null || m_SerializedController.targetObject == null)
             {
                 m_Controller = found;
-                m_SerializedController = m_Controller != null ? new SerializedObject(m_Controller) : null;
-            }
-            else if (m_Controller != null && m_SerializedController == null)
-            {
-                m_SerializedController = new SerializedObject(m_Controller);
+                m_SerializedController = new SerializedObject(found);
+                Repaint();
             }
         }
 
@@ -78,6 +112,7 @@ namespace RetroStylizedPostFX.Editor
                 {
                     RetroStylizedPostFXSetup.SetupActiveURPRendererAndCamera();
                     RefreshTarget();
+                    Repaint();
                 }
                 return;
             }

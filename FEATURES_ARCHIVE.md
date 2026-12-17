@@ -1,5 +1,13 @@
 # URP Retro Stylized PostFX — 特性总览与演进归档 (Feature Archive)
 
+## [当前状态] Play Mode 窗口状态丢失与一键装配按钮修复
+
+- **修改文件**：[RetroStylizedPostFXWindow.cs](Editor/RetroStylizedPostFXWindow.cs)、[RetroStylizedPostFXSetup.cs](Editor/RetroStylizedPostFXSetup.cs)
+- **窗口生命周期**：`OnEnable()` 防重复订阅 `EditorApplication.playModeStateChanged`，新增 `OnDisable()` 退订；进入/退出 Play Mode（`EnteredPlayMode` / `EnteredEditMode`）时清空 `m_Controller` 与 `m_SerializedController`，随后 `RefreshTarget()` + `Repaint()`。
+- **目标重绑定**：`RefreshTarget()` 通过 `Object.FindAnyObjectByType<RetroStylizedPostFXController>()` 查找；未找到时显式置空两个字段，避免 Unity 伪空比较跳过清理；目标变化、`SerializedObject` 为空或 `targetObject` 失效时重建并重绘。
+- **一键装配**：兜底面板按钮调用 `SetupActiveURPRendererAndCamera()` 后立即 `RefreshTarget()` + `Repaint()`；装配函数保留 `void` 签名（兼容 `[MenuItem]` 与现有调用方），无可用相机时输出明确 `Debug.LogWarning` 且不再打印成功日志。
+- **验证结果**：Unity 6000.6.6f1 附带 Roslyn 编译全部 9 个 C# 文件 **0 错 0 警**。
+
 > **包名**: `com.retrostylized.urp-postfx` (Unity 6000.0+ / URP 17.0+)
 > **当前版本**: `1.3.0`
 > **定位**: 完全解耦、零外部依赖的 Unity 6 / URP 17+ Render Graph 三段式风格化后处理管线：**像素化前描边 → 保描边像素化 → 64 色 Oklab 复古色板量化与像素对齐有序抖动**。
@@ -74,6 +82,7 @@
 
 ## 四、变更日志 (Changelog)
 
+- **未发版修复（Play Mode 窗口状态刷新）**：修复进入/退出 Play Mode 后控制窗口可能停留在「一键挂载并配置...」兜底面板且按钮无响应的问题；补充 `playModeStateChanged` 安全订阅/退订、销毁对象包装显式清理与目标重绑定，完善一键装配无相机场景的告警日志。
 - **v1.3.0（64 色复古色板升级、多色/硬核双档控制栏、水体防发黑修复与一键画面抽色）**：
   - **64 色容量与水体保色修复**：[RetroPalettePresets.cs](Runtime/RetroPalettePresets.cs) 与 [RetroStylizedPalette.shader](Shaders/RetroStylizedPalette.shader) 容量从 32 色扩至 **64 色**（`_PaletteLinear[64]` / `_PaletteOklab[64]`），加入色相保护（`_ProtectHue`）、高光纯白保护、HDR 峰值等比归一化与纯黑防 NaN 保护；[RetroStylizedOutline.shader](Shaders/RetroStylizedOutline.shader) 改用倒数眼空间深度修掠射角误描边；[RetroStylizedPixelation.shader](Shaders/RetroStylizedPixelation.shader) 加入墨色与亮度加权，防止深水与白沫边缘被误加粗。
   - **多色/硬核双档预设与向下兼容**：保留原枚举 `0..4` 不变，重构 `Fantasy (64)`、`CozyVintage (56)`、`RetroSciFi (48)` 组成**多色复古档**，新增 `HardcoreFantasy = 5 (32)`、`HardcoreVintage = 6 (32)` 并同 `ClassicHandheld (8)` 组成**硬核复古档**；在 `RetroPalettePresets` 中提供统一分组元数据与色数查询接口。

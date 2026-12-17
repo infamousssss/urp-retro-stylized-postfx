@@ -68,9 +68,14 @@ namespace RetroStylizedPostFX.Editor
                 }
                 Selection.activeGameObject = mainCam.gameObject;
             }
+            else
+            {
+                Debug.LogWarning("[RetroStylizedPostFX] No active camera found in the scene (Camera.main and FindAnyObjectByType<Camera>() both returned null). No RetroStylizedPostFXController was mounted.");
+            }
 
             AssetDatabase.SaveAssets();
-            Debug.Log($"[RetroStylizedPostFX] Configured {renderers.Count} URP Renderer(s) and camera controller.");
+            if (mainCam != null)
+                Debug.Log($"[RetroStylizedPostFX] Configured {renderers.Count} URP Renderer(s) and camera controller on '{mainCam.name}'.");
         }
 
         private static List<UniversalRendererData> CollectActiveURPRenderers()
